@@ -47,7 +47,7 @@ def install(app, settings: Settings) -> None:
                 if origin is not None and origin not in origins:
                     return reject(403, "Request came from another origin.")
                 length = request.headers.get("content-length", "0")
-                if not length.isdigit() or int(length) > MAX_BODY_BYTES:
+                if "transfer-encoding" in request.headers or not length.isdigit() or int(length) > MAX_BODY_BYTES:
                     return reject(413, "Request body is too large.")
         response = await call_next(request)
         for name, value in HEADERS.items():

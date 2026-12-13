@@ -136,3 +136,8 @@ def test_demo_report_does_not_claim_that_anything_was_probed(api):
     report = api.get("/api/demo/scans/3/report.json").json()
     assert report["methodology"][0].startswith("These are generated teaching records")
     assert not any("probed" in step or "Nmap" in step for step in report["methodology"])
+
+
+def test_oversized_and_unsized_bodies_are_refused(api):
+    assert api.post("/api/live/scopes", content=b"x" * 70_000, headers={"content-type": "application/json"}).status_code == 413
+    assert api.post("/api/live/scopes", content=iter([b"{}"]), headers={"content-type": "application/json"}).status_code == 413

@@ -10,9 +10,11 @@ cd frontend && npm run build && npm run e2e
 
 | Suite | Count | Result |
 |---|---|---|
-| Backend, pytest | 142 | pass |
+| Backend, pytest | 143 | pass |
 | Frontend, Vitest | 12 | pass |
 | Browser, Playwright in system Chrome | 11 | pass |
+
+All three suites also passed on a fresh clone, with dependencies installed from local caches.
 
 ## What kind of evidence each area has
 

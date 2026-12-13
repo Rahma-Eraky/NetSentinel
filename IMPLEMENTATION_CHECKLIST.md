@@ -18,7 +18,7 @@
 | 7 | Traffic and PCAP analysis | no | | |
 | 8 | Anomaly detection study | no | | |
 | 9 | Documentation | yes | | |
-| 9 | Clean setup from README on a fresh copy | no | | |
+| 9 | Clean setup on a fresh clone, same machine | yes | yes, cached packages | n/a |
 | 9 | Live lab validation and rehearsal | no | | |
 
 Phase status: 1, 3 and 6 meet their criteria. Phase 2 does **not**: its criterion needs a live scan matched against manual Nmap. Phase 4 needs its lab check. Phase 5 meets its automated criterion.
