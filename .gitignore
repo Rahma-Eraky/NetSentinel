@@ -12,3 +12,4 @@ playwright-report/
 *.pcap
 *.pcapng
 *.tsbuildinfo
+backups/
