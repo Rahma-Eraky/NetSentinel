@@ -58,7 +58,7 @@ function Methods({ hosts }: { hosts: Host[] }) {
       <div className="max-w-3xl space-y-1 p-3 text-sm">
         <p>ARP found {count("arp")}, ICMP echo found {count("icmp")} and TCP connect found {count("tcp")} of {hosts.length} observed devices.</p>
         {exclusive("arp").length > 0 && (
-          <p>Only ARP found <span className="ident">{exclusive("arp").map((h) => h.ip).join(", ")}</span>. A host can drop ICMP and have no listening TCP port, but it must answer ARP to use the local network.</p>
+          <p>Only ARP found <span className="ident">{exclusive("arp").map((h) => h.ip).join(", ")}</span>. Its firewall can drop ICMP and TCP probes, but it must still answer ARP to use the local network.</p>
         )}
         <p className="muted">ARP does not cross routers, so it only works on the directly connected segment.</p>
       </div>

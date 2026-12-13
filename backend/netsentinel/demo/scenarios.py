@@ -49,7 +49,7 @@ SCENARIOS = [
     {
         "title": "Baseline",
         "duration": 148,
-        "lesson": "The first scan is the reference. 10.77.0.41 answers only ARP: it drops ICMP and has no listening TCP port, so a ping sweep alone would miss it.",
+        "lesson": "The first scan is the reference. 10.77.0.41 answers only ARP: its firewall drops ICMP and TCP probes, so a ping sweep alone would miss it.",
         "hosts": [LEGACY, WEB, DESKTOP, SILENT],
     },
     {
