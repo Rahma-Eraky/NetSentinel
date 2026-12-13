@@ -1,0 +1,376 @@
+{
+ "chosen": "E as A, maintenance windows left out",
+ "candidates": {
+  "original": {
+   "baseline_windows": 280,
+   "selection": {
+    "test_windows": 124,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.176,
+     "f1": 0.3,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "false_positive_rate": 0.0
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.235,
+     "f1": 0.381,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.176,
+     0.176
+    ]
+   },
+   "validation": {
+    "test_windows": 73,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.216,
+     "f1": 0.356,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 1.0,
+     "recall": 0.556,
+     "f1": 0.714,
+     "false_positive_rate": 0.0
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.278,
+     "f1": 0.435,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.167,
+     0.222
+    ]
+   }
+  },
+  "A direction fix": {
+   "baseline_windows": 146,
+   "selection": {
+    "test_windows": 124,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.133,
+     "f1": 0.233,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 1.0,
+     "recall": 0.471,
+     "f1": 0.64,
+     "false_positive_rate": 0.0
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.235,
+     "f1": 0.381,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.118,
+     0.147
+    ]
+   },
+   "validation": {
+    "test_windows": 73,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.117,
+     "f1": 0.209,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 1.0,
+     "recall": 0.556,
+     "f1": 0.714,
+     "false_positive_rate": 0.0
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.278,
+     "f1": 0.435,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.111,
+     0.167
+    ]
+   }
+  },
+  "B direction fix, 30 s context": {
+   "baseline_windows": 146,
+   "selection": {
+    "test_windows": 124,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.168,
+     "f1": 0.281,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 0.727,
+     "recall": 0.471,
+     "f1": 0.571,
+     "false_positive_rate": 0.067
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.235,
+     "f1": 0.381,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.088,
+     0.324
+    ]
+   },
+   "validation": {
+    "test_windows": 73,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.178,
+     "f1": 0.292,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 0.714,
+     "recall": 0.556,
+     "f1": 0.625,
+     "false_positive_rate": 0.073
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.278,
+     "f1": 0.435,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.111,
+     0.389
+    ]
+   }
+  },
+  "C as B, every sample per tree": {
+   "baseline_windows": 146,
+   "selection": {
+    "test_windows": 124,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.168,
+     "f1": 0.281,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 0.727,
+     "recall": 0.471,
+     "f1": 0.571,
+     "false_positive_rate": 0.067
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.235,
+     "f1": 0.381,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.088,
+     0.324
+    ]
+   },
+   "validation": {
+    "test_windows": 73,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.178,
+     "f1": 0.292,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 0.714,
+     "recall": 0.556,
+     "f1": 0.625,
+     "false_positive_rate": 0.073
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.278,
+     "f1": 0.435,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.111,
+     0.389
+    ]
+   }
+  },
+  "D as B, 500 trees": {
+   "baseline_windows": 146,
+   "selection": {
+    "test_windows": 124,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.147,
+     "f1": 0.255,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 0.727,
+     "recall": 0.471,
+     "f1": 0.571,
+     "false_positive_rate": 0.067
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.235,
+     "f1": 0.381,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.118,
+     0.235
+    ]
+   },
+   "validation": {
+    "test_windows": 73,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.167,
+     "f1": 0.282,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 0.714,
+     "recall": 0.556,
+     "f1": 0.625,
+     "false_positive_rate": 0.073
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.278,
+     "f1": 0.435,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.111,
+     0.222
+    ]
+   }
+  },
+  "E as A, maintenance windows left out": {
+   "baseline_windows": 142,
+   "selection": {
+    "test_windows": 124,
+    "isolation_forest": {
+     "precision": 1.0,
+     "recall": 0.226,
+     "f1": 0.35,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.667,
+     "false_positive_rate": 0.0
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.235,
+     "f1": 0.381,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.029,
+     0.441
+    ]
+   },
+   "validation": {
+    "test_windows": 73,
+    "isolation_forest": {
+     "precision": 0.9,
+     "recall": 0.183,
+     "f1": 0.293,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 1.0,
+     "recall": 0.556,
+     "f1": 0.714,
+     "false_positive_rate": 0.0
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.278,
+     "f1": 0.435,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.0,
+     0.389
+    ]
+   }
+  },
+  "F as B, maintenance windows left out": {
+   "baseline_windows": 142,
+   "selection": {
+    "test_windows": 124,
+    "isolation_forest": {
+     "precision": 0.7,
+     "recall": 0.05,
+     "f1": 0.091,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 0.739,
+     "recall": 0.5,
+     "f1": 0.596,
+     "false_positive_rate": 0.067
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.235,
+     "f1": 0.381,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.0,
+     0.118
+    ]
+   },
+   "validation": {
+    "test_windows": 73,
+    "isolation_forest": {
+     "precision": 0.5,
+     "recall": 0.044,
+     "f1": 0.081,
+     "false_positive_rate": 0.0
+    },
+    "robust_distance": {
+     "precision": 0.714,
+     "recall": 0.556,
+     "f1": 0.625,
+     "false_positive_rate": 0.073
+    },
+    "fixed_rules": {
+     "precision": 1.0,
+     "recall": 0.278,
+     "f1": 0.435,
+     "false_positive_rate": 0.0
+    },
+    "forest_recall_range": [
+     0.0,
+     0.111
+    ]
+   }
+  }
+ }
+}

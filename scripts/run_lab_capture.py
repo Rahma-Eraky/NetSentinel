@@ -110,6 +110,8 @@ def main() -> int:
     parser.add_argument("--baseline-minutes", type=float, default=12)
     parser.add_argument("--gap-seconds", type=float, default=45)
     parser.add_argument("--rounds", type=int, default=3)
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--holdout", action="store_true")
     args = parser.parse_args()
     folder = args.folder.resolve()
     folder.mkdir(parents=True, exist_ok=True)
@@ -130,8 +132,8 @@ def main() -> int:
         marker(args.target)
         code = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "lab_traffic.py"), args.target, "--interface", args.interface, "--output", str(labels), "--capture", str(raw),
-             "--baseline-minutes", str(args.baseline_minutes), "--gap-seconds", str(args.gap_seconds), "--rounds", str(args.rounds)],
-            timeout=(args.baseline_minutes + args.rounds * 12) * 60 + 300, check=False,
+             "--baseline-minutes", str(args.baseline_minutes), "--gap-seconds", str(args.gap_seconds), "--rounds", str(args.rounds), "--seed", str(args.seed), *(["--holdout"] if args.holdout else [])],
+            timeout=(args.baseline_minutes + args.rounds * 18) * 60 + 300, check=False,
         ).returncode
         log(f"Traffic generator finished with exit code {code}")
         marker(args.target)

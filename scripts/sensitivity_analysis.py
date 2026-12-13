@@ -7,20 +7,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from netsentinel.traffic.decode import read_capture
-from netsentinel.traffic.evaluate import DETECTORS, evaluate, label_windows
-from netsentinel.traffic.features import WINDOW_SECONDS, windows
-
-
-def overlap_labels(all_windows: list, phases: list, actor: str) -> list:
-    labelled = []
-    for window in all_windows:
-        if window["source"] != actor:
-            continue
-        touching = [p for p in phases if p["start"] < window["start"] + WINDOW_SECONDS and window["start"] < p["end"]]
-        anomalous = [p for p in touching if p["label"] != "normal"]
-        if touching:
-            labelled.append((window, (anomalous or touching)[0]["label"]))
-    return labelled
+from netsentinel.traffic.evaluate import DETECTORS, evaluate, label_overlapping, label_windows
+from netsentinel.traffic.features import windows
 
 
 def seed_zero(result: dict) -> dict:
@@ -44,7 +32,7 @@ def main() -> int:
     test = windows(read_capture(args.test.read_bytes())[0])
     own = [w for w in baseline if w["source"] == labels["actor"]]
     checks = {
-        "overlap_labelling": seed_zero(evaluate(baseline, phases, overlap_labels(test, phases, labels["actor"]))),
+        "overlap_labelling": seed_zero(evaluate(baseline, phases, label_overlapping(test, phases, labels["actor"]))),
         "sensor_only_baseline": seed_zero(evaluate(own, phases, label_windows(test, phases, labels["actor"]))),
     }
     args.output.write_text(json.dumps(checks, indent=1))

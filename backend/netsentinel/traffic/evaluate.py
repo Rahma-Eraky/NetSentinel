@@ -1,7 +1,7 @@
 import statistics
 
 from .anomaly import Profile
-from .features import WINDOW_SECONDS
+from .features import FEATURES, WINDOW_SECONDS
 
 DETECTORS = ("isolation_forest", "robust_distance", "fixed_rules")
 
@@ -18,8 +18,20 @@ def label_windows(windows: list[dict], phases: list[dict], actor: str) -> list[t
     return labelled
 
 
+def label_overlapping(windows: list[dict], phases: list[dict], actor: str) -> list[tuple[dict, str]]:
+    labelled = []
+    for window in windows:
+        if window["source"] != actor:
+            continue
+        touching = [p for p in phases if p["start"] < window["start"] + WINDOW_SECONDS and window["start"] < p["end"]]
+        anomalous = [p for p in touching if not p["label"].startswith("normal")]
+        if touching:
+            labelled.append((window, (anomalous or touching)[0]["label"]))
+    return labelled
+
+
 def metrics(predicted: list[bool], labels: list[str]) -> dict:
-    positive = [label != "normal" for label in labels]
+    positive = [not label.startswith("normal") for label in labels]
     tp = sum(1 for p, t in zip(predicted, positive) if p and t)
     fp = sum(1 for p, t in zip(predicted, positive) if p and not t)
     fn = sum(1 for p, t in zip(predicted, positive) if not p and t)
@@ -27,7 +39,7 @@ def metrics(predicted: list[bool], labels: list[str]) -> dict:
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     by_kind = {}
-    for kind in sorted({label for label in labels if label != "normal"}):
+    for kind in sorted(set(labels) - {"normal"}):
         hits = [p for p, label in zip(predicted, labels) if label == kind]
         by_kind[kind] = {"windows": len(hits), "detected": sum(hits)}
     return {
@@ -51,13 +63,13 @@ def episodes(predicted: list[bool], windows: list[dict], phases: list[dict]) -> 
     return found
 
 
-def evaluate(baseline: list[dict], phases: list[dict], labelled: list[tuple[dict, str]], seeds: range = range(10)) -> dict:
+def evaluate(baseline: list[dict], phases: list[dict], labelled: list[tuple[dict, str]], seeds: range = range(10), names: dict = FEATURES, **forest) -> dict:
     windows, labels = [w for w, _ in labelled], [label for _, label in labelled]
     runs = []
     for seed in seeds:
-        flags = {name: [bool(v) for v in values] for name, values in Profile(baseline, seed).flags(windows).items()}
+        flags = {name: [bool(v) for v in values] for name, values in Profile(baseline, seed, names, **forest).flags(windows).items()}
         runs.append({name: {**metrics(flags[name], labels), "episodes": episodes(flags[name], windows, phases)} for name in DETECTORS})
-    result = {"baseline_windows": len(baseline), "test_windows": len(windows), "normal_windows": labels.count("normal"), "seeds": len(runs), "detectors": {}}
+    result = {"baseline_windows": len(baseline), "test_windows": len(windows), "normal_windows": sum(label.startswith("normal") for label in labels), "seeds": len(runs), "detectors": {}}
     for name in DETECTORS:
         first = runs[0][name]
         spread = {}

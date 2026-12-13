@@ -3,7 +3,7 @@ import struct
 
 import pytest
 
-from netsentinel.traffic import anomaly, synthetic
+from netsentinel.traffic import anomaly, features_v2, synthetic
 from netsentinel.traffic.analyze import summarize
 from netsentinel.traffic.decode import CaptureError, read_capture
 from netsentinel.traffic.evaluate import label_windows, metrics
@@ -144,3 +144,27 @@ def test_impossible_timestamps_are_refused():
     content += struct.pack("<IIII", 4_200_000_000, 0, 14, 14) + bytes(14)
     with pytest.raises(CaptureError):
         read_capture(content)
+
+
+def test_server_replies_are_not_activity_in_the_improved_windows(incident):
+    sources = {w["source"] for w in features_v2.windows(incident)}
+    assert synthetic.SERVER not in sources and synthetic.INTRUDER in sources
+
+
+def test_a_host_renewing_its_lease_is_not_windowed_for_its_replies():
+    capture = synthetic.Capture(1, 1000.0)
+    capture.udp(0, "10.0.0.2", "10.0.0.9", 68, 67, bytes(20))
+    for second in range(20, 60, 5):
+        capture.session(second, "10.0.0.1", "10.0.0.2", 80, b"GET /", bytes(3000))
+    packets = read_capture(capture.to_pcap())[0]
+    assert sum(w["source"] == "10.0.0.2" for w in windows(packets)) > 1
+    assert sum(w["source"] == "10.0.0.2" for w in features_v2.windows(packets)) == 0
+
+
+def test_an_address_sweep_survives_the_maintenance_filter():
+    capture = synthetic.Capture(1, 1000.0)
+    for n in range(1, 20):
+        capture.arp(n * 0.1, "10.0.0.66", f"10.0.0.{n}")
+    capture.arp(30, "10.0.0.5", "10.0.0.1")
+    sources = [w["source"] for w in features_v2.windows(read_capture(capture.to_pcap())[0])]
+    assert sources == ["10.0.0.66"]

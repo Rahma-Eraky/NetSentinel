@@ -95,6 +95,39 @@ def attack(kind: str, target: str, interface: str) -> None:
         ping(target, interface, 120, 0.2)
 
 
+def busy(target: str, interface: str, duration: float) -> None:
+    end = time.time() + duration
+    pages = ["/", "/mutillidae/", "/dvwa/", "/phpMyAdmin/", "/twiki/"]
+    while time.time() < end:
+        for _ in range(random.randint(10, 25)):
+            exchange(target, 80, [f"GET {random.choice(pages)} HTTP/1.0\r\nHost: {target}\r\n\r\n".encode()])
+            time.sleep(random.uniform(0.05, 0.15))
+        for name in ("localhost", "www.localhost", "files.localhost", "metasploitable.localdomain"):
+            resolve(target, name)
+        time.sleep(random.uniform(1, 4))
+
+
+def variant(kind: str, target: str, interface: str) -> None:
+    if kind == "port_scan_variant":
+        nmap(target, interface, "-sT", "--top-ports", "150", "--max-rate", "40")
+    elif kind == "slow_scan_variant":
+        nmap(target, interface, "-sT", "--top-ports", "25", "--scan-delay", "2s")
+    elif kind == "service_probe":
+        for index in range(150):
+            exchange(target, (21, 22, 23, 25, 80)[index % 5], [] if index % 5 != 4 else [b"GET / HTTP/1.0\r\n\r\n"])
+            time.sleep(0.05)
+    elif kind == "dns_burst_variant":
+        for _ in range(200):
+            label = "".join(random.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(30))
+            resolve(target, f"{label}.sync.localhost")
+            time.sleep(0.07)
+    elif kind == "ping_burst_variant":
+        ping(target, interface, 200, 0.1)
+
+
+VARIANTS = ("port_scan_variant", "slow_scan_variant", "service_probe", "dns_burst_variant", "ping_burst_variant")
+
+
 def healthy(target: str, interface: str, watched: Path) -> str | None:
     if subprocess.run(["ping", "-n", "-c", "2", "-W", "2", "-I", interface, target], capture_output=True, check=False).returncode:
         return "the target stopped answering"
@@ -119,6 +152,7 @@ def main() -> int:
     parser.add_argument("--gap-seconds", type=float, default=45)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--holdout", action="store_true", help="add attack variants and busy normal traffic for an independent test")
     parser.add_argument("--output", type=Path, required=True, help="where to write the phase labels")
     parser.add_argument("--capture", type=Path, help="capture file to watch for size")
     args = parser.parse_args()
@@ -138,10 +172,15 @@ def main() -> int:
 
     phase("baseline", lambda: normal(args.target, args.interface, args.baseline_minutes * 60))
     for _ in range(args.rounds):
-        for kind in random.sample(ATTACKS, len(ATTACKS)):
+        kinds = ATTACKS + (VARIANTS if args.holdout else ())
+        if args.holdout:
+            phase("normal_busy", lambda: busy(args.target, args.interface, args.gap_seconds))
+            time.sleep(6)
+        for kind in random.sample(kinds, len(kinds)):
             phase("normal", lambda: normal(args.target, args.interface, args.gap_seconds))
             time.sleep(6)
-            phase(kind, lambda: attack(kind, args.target, args.interface))
+            send = variant if kind in VARIANTS else attack
+            phase(kind, lambda: send(kind, args.target, args.interface))
             time.sleep(6)
     phase("normal", lambda: normal(args.target, args.interface, args.gap_seconds))
     return 0
