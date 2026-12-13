@@ -8,14 +8,14 @@ About ten minutes. Part A needs no virtual machine and cannot fail because of th
 cd NetSentinel/frontend && npm run build && cd .. && ./scripts/start.sh
 ```
 
-Open the printed link. Check that Demo shows a chart, and that Live, Traffic lists "Lab baseline" and "Lab test". Those two are in `data/`, which Git does not track, so they exist only on the machine that captured them. Keep a copy of `data/`.
+Open the printed link. Check that Demo shows a chart under Network, and that Live, Traffic lists "Lab baseline" and "Lab test". Those two are in `data/`, which Git does not track, so they exist only on the machine that captured them. Keep a copy of `data/`.
 
 ## Part A: demo workspace, nothing is sent
 
 | Step | Do | Say |
 |---|---|---|
 | 1 | Live, Add scope, `8.8.8.0/24` | It is refused and logged. Scope is enforced by code |
-| 2 | Demo, Scan 1, chart | Solid means observed, dashed means inferred, hatched means unknown |
+| 2 | Demo, Network, Scan 1 | Solid means observed, dashed means inferred, hatched means unknown |
 | 3 | Discovery methods | `.41` answered ARP only. Silence on ICMP is not absence |
 | 4 | Findings, `vsftpd` | Severity is CVSS. Priority also weighs evidence. A version match is not proof |
 | 5 | Scan 2, Changes, then Compare 1 with 3 | New device, opened port, reduced exposure. Apache CVEs are "not rechecked" because hiding a version fixes nothing |
@@ -24,13 +24,13 @@ Open the printed link. Check that Demo shows a chart, and that Live, Traffic lis
 
 | Step | Do | Say |
 |---|---|---|
-| 6 | Live, Scan 3, chart and inspector | A real scan of Metasploitable2. 23 ports, identical to a separate Nmap run |
+| 6 | Live, Network, Scan 3, click the device to open its panel | A real scan of Metasploitable2. 23 ports, identical to a separate Nmap run |
 | 7 | Findings, `CVE` on PostgreSQL | Graded Possible because Nmap could only narrow the version to a range |
 | 7b | Findings, OpenVAS comparison | A genuine Greenbone report agrees on one CVE, the vsftpd backdoor. The tools test different things, and the export was filtered |
-| 8 | Report, raw scanner output | The exact XML and its hash, so the result can be checked |
+| 8 | Reports, raw scanner output | The exact XML and its hash, so the result can be checked |
 | 9 | Scan 5, Changes | The VM was stopped. The device is "not observed", never "removed" |
 | 10 | Traffic, Lab test, Detections | Rules state their threshold: 300 ports, 750 long DNS names, exactly what was sent |
-| 11 | Unusual activity, baseline "Lab baseline", scroll to "How far to trust these detectors", then "Second capture" | A simple distance measure beat the model twice. A fix that helped the model hurt the distance detector, so it was not adopted |
+| 11 | Traffic, Unusual activity, baseline "Lab baseline", scroll to "How far to trust these detectors". "Second capture" is already selected | A simple distance measure beat the model twice. A fix that helped the model hurt the distance detector, so it was not adopted |
 
 Scan numbers are those of the validation run on 2026-12-13.
 

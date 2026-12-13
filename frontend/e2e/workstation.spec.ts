@@ -96,7 +96,7 @@ test("before and after shows reduced exposure without claiming unpatched softwar
 
 test("reports download as PDF and JSON", async ({ page }) => {
   await openDemo(page);
-  await view(page, "Report").click();
+  await view(page, "Reports").click();
   for (const kind of ["PDF", "JSON"]) {
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: `Download ${kind}` }).click()]);
     expect(download.suggestedFilename()).toBe(`netsentinel-demo-scan-3.${kind.toLowerCase()}`);
@@ -126,7 +126,7 @@ test("live workspace refuses a public scope and will not scan without passing ch
   await expect(scan.getByText("Interface exists")).toBeVisible();
   await expect(scan.getByRole("button", { name: "Start scan" })).toBeDisabled();
   await page.keyboard.press("Escape");
-  await view(page, "Log").click();
+  await view(page, "Activity log").click();
   await expect(page.getByRole("cell", { name: "refused" })).toBeVisible();
 });
 

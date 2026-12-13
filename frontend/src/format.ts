@@ -41,3 +41,12 @@ export function priorityBand(score: number | null): "critical" | "high" | "mediu
   if (score >= 7) return "high";
   return score >= 4 ? "medium" : "low";
 }
+
+export function size(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export function clock(value: number): string {
+  return new Date(value * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}

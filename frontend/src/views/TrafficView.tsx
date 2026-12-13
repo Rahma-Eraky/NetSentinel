@@ -1,187 +1,151 @@
-import { Download, Trash2, Upload } from "lucide-react";
+import { Activity, AudioWaveform, Cable, Check, Copy, Download, FileDigit, HardDrive, ListTree, Network, Search, ShieldAlert, Sparkles, Trash2, Upload, Users } from "lucide-react";
 import { useState } from "react";
 import { api, useResource } from "../api";
+import { BarGroups } from "../design/charts";
+import { PageHeader, Stat, Tabs } from "../design/layout";
 import { Empty, Loading, Notice } from "../design/marks";
-import { plural, seconds, when } from "../format";
-import { EvaluationPanel } from "./EvaluationPanel";
-import type { ActivityWindow, AnomalyResult, CaptureBrief, CaptureDetail, Space } from "../types";
+import { plural, seconds, size, when } from "../format";
+import type { AnomalyResult, CaptureBrief, CaptureDetail, Conversation, Space } from "../types";
+import { AnomalyView } from "./AnomalyView";
+import { TrafficTimeline } from "./TrafficTimeline";
 
 const MAX_BYTES = 50 * 1024 * 1024;
-const TABS = { detections: "Detections", anomalies: "Unusual activity", conversations: "Conversations", hosts: "Hosts" } as const;
-type Tab = keyof typeof TABS;
+type Tab = "detections" | "anomalies" | "conversations" | "hosts";
 
-const DETECTOR: Record<string, string> = { robust_distance: "distance from baseline", fixed_rules: "fixed limits" };
-
-export function size(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  return bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
-
-const clock = (value: number) => new Date(value * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
-export function Strip({ detail, windows }: { detail: CaptureDetail; windows: ActivityWindow[] }) {
-  const { start, bin_seconds: width, packets } = detail.summary.timeline;
-  const span = packets.length * width;
-  const peak = Math.log1p(Math.max(...packets));
-  const at = (time: number) => Math.min(100, Math.max(0, ((time - start) / span) * 100));
-  return (
-    <figure className="border-b border-contour px-3 pb-1 pt-3">
-      <svg viewBox="0 0 1000 68" preserveAspectRatio="none" className="h-20 w-full" role="img" aria-label={`Packets over time, peak ${Math.max(...packets)} per ${width.toFixed(1)} seconds`}>
-        {packets.map((count, i) => {
-          const height = count ? Math.max(2, (Math.log1p(count) / peak) * 56) : 0;
-          return <rect key={i} x={(i * 1000) / packets.length} y={58 - height} width={Math.max(1, 1000 / packets.length - 0.6)} height={height} className="fill-teal-deep" />;
-        })}
-        <line x1="0" x2="1000" y1="58.5" y2="58.5" className="stroke-contour" />
-        {windows.filter((w) => w.flagged || w.also.length > 0).map((w, i) => (
-          <line key={i} x1={at(w.start) * 10} x2={Math.max(at(w.start) * 10 + 3, at(w.start + 5) * 10)} y1="64" y2="64" strokeWidth="6" strokeDasharray={w.flagged ? undefined : "2 2"} className="stroke-high">
-            <title>{`${w.source} at ${clock(w.start)}`}</title>
-          </line>
-        ))}
-      </svg>
-      <figcaption className="muted flex flex-wrap justify-between gap-x-4 text-xs">
-        <span className="ident">{clock(start)}</span>
-        <span>Packets per {width < 10 ? width.toFixed(1) : Math.round(width)} s, logarithmic height{windows.length > 0 && ". Marks below: solid flagged by the model, dashed by a simpler detector only"}</span>
-        <span className="ident">{clock(start + span)}</span>
-      </figcaption>
-    </figure>
-  );
-}
-
-function Detections({ detail }: { detail: CaptureDetail }) {
+function Detections({ detail, focus, onFocus }: { detail: CaptureDetail; focus: number | null; onFocus: (index: number | null) => void }) {
   if (detail.summary.detections.length === 0) {
-    return <p className="muted p-3">None of the traffic rules matched. That does not show the traffic was harmless.</p>;
+    return <p className="muted panel p-4">None of the traffic rules matched. That does not show the traffic was harmless.</p>;
   }
   return (
-    <ul className="max-w-3xl divide-y divide-contour/60 px-3">
+    <ul className="stagger grid items-start gap-3 xl:grid-cols-2">
       {detail.summary.detections.map((d, i) => (
-        <li key={i} className="space-y-1 py-3">
+        <li key={i} className={`panel space-y-2 border-l-4 p-4 ${d.level === "alert" ? "border-l-high" : "border-l-medium"} ${focus === i ? "bg-raised" : ""}`}>
           <h3 className="flex items-start gap-2">
-            <span aria-hidden className={`mt-1.5 size-2.5 shrink-0 ${d.level === "alert" ? "bg-high" : "border-2 border-medium"}`} />
+            <ShieldAlert size={17} aria-hidden className={`mt-0.5 shrink-0 ${d.level === "alert" ? "text-high" : "text-medium"}`} />
             {d.title}
           </h3>
           {d.from && <p className="muted text-sm">{when(d.from)}</p>}
-          <p className="ident break-all">{d.evidence}</p>
-          <p className="muted text-sm">Rule: {d.rule}</p>
+          <p className="ident break-all rounded-md border border-line bg-deep p-2">{d.evidence}</p>
+          <p className="text-sm"><span className="muted">Rule: </span>{d.rule}</p>
           <p className="muted text-sm">{d.caveat}</p>
+          {d.from && d.to && <button className="btn" aria-pressed={focus === i} onClick={() => onFocus(focus === i ? null : i)}>{focus === i ? "Stop highlighting" : "Highlight on the timeline"}</button>}
         </li>
       ))}
     </ul>
   );
 }
 
-function Anomalies({ capture, others, baseline, onBaseline, result, error, loading }: {
-  capture: CaptureDetail; others: CaptureBrief[]; baseline: number | null; onBaseline: (id: number | null) => void;
-  result?: AnomalyResult; error?: string; loading: boolean;
-}) {
-  const flagged = (result?.windows ?? []).filter((w) => w.flagged || w.also.length > 0).sort((a, b) => Number(b.flagged) - Number(a.flagged) || b.score - a.score);
+function Filter({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
-    <div className="space-y-3 p-3">
-      <label className="flex flex-wrap items-center gap-2 text-sm">
-        <span>Compare {capture.name} with normal traffic from</span>
-        <select className="field w-auto" value={baseline ?? ""} onChange={(e) => onBaseline(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">choose a baseline</option>
-          {others.map((c) => <option key={c.id} value={c.id}>{c.name}, {plural(c.windows, "window")}</option>)}
-        </select>
-      </label>
-      <p className="muted max-w-3xl text-sm">
-        An Isolation Forest learns how each host behaves in five-second windows of the baseline, then marks windows that are easier to isolate than 99% of them.
-        Unusual is not the same as malicious, and it can only be as normal as the baseline you choose.
-      </p>
-      {others.length === 0 && <Notice tone="info">Import a second capture of ordinary activity to use as the baseline.</Notice>}
-      {error && <Notice tone="error" title="Could not compare">{error}</Notice>}
-      {loading && <Loading what="comparison" />}
-      {result && result.baseline_detections > 0 && (
-        <Notice tone="warning">The baseline itself matches {plural(result.baseline_detections, "traffic rule")}. Activity like that will look normal.</Notice>
-      )}
-      {result && (
-        <>
-          <p role="status">{plural(result.windows.filter((w) => w.flagged).length, "window")} of {result.windows.length} flagged by the model, {flagged.length - result.windows.filter((w) => w.flagged).length} more by a simpler detector only.</p>
-          {flagged.length > 0 && (
-            <div tabIndex={0} className="overflow-x-auto">
-              <table className="data-table">
-                <thead><tr><th>Time</th><th>Source</th><th>Flagged by</th><th>Differs from the baseline in</th></tr></thead>
-                <tbody>
-                  {flagged.slice(0, 100).map((w) => (
-                    <tr key={`${w.source}-${w.start}`}>
-                      <td className="ident whitespace-nowrap">{clock(w.start)}</td>
-                      <td className="ident">{w.source}</td>
-                      <td>
-                        {w.flagged && <span className="block whitespace-nowrap border-b-2 border-high">model, score {w.score.toFixed(2)}</span>}
-                        {w.also.map((a) => <span key={a} className="muted block whitespace-nowrap">{DETECTOR[a]}</span>)}
-                      </td>
-                      <td>{w.differences.length === 0 ? <span className="muted">no single measure stands out</span> : w.differences.map((d) => (
-                        <span key={d.feature} className="block">{d.feature} <span className="ident">{d.value}</span>, usually <span className="ident">{d.usual}</span></span>
-                      ))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
-      )}
-      <EvaluationPanel />
-    </div>
+    <label className="relative ml-auto">
+      <Search size={14} aria-hidden className="muted absolute left-2.5 top-2.5" />
+      <input className="field w-56 pl-8" type="search" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
   );
 }
 
 function Conversations({ detail }: { detail: CaptureDetail }) {
   const { conversations, conversation_count: total } = detail.summary;
-  return (
-    <div tabIndex={0} className="overflow-x-auto">
-      <table className="data-table">
-        <thead><tr><th>Client</th><th>Server</th><th>Service</th><th>Packets</th><th>Bytes</th><th>Connections</th></tr></thead>
-        <tbody>
-          {conversations.map((c, i) => (
-            <tr key={i}>
-              <td className="ident">{c.client}</td>
-              <td className="ident">{c.server}</td>
-              <td className="ident whitespace-nowrap">{c.protocol}{c.port !== null ? `/${c.port}` : ""}</td>
-              <td className="ident">{c.packets}</td>
-              <td className="ident whitespace-nowrap">{size(c.bytes)}</td>
-              <td className="text-sm whitespace-nowrap">{c.protocol === "TCP" && c.syn > 0 ? `${c.accepted} accepted, ${c.refused} refused of ${c.syn}` : <span className="muted">not seen starting</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {total > conversations.length && <p className="muted p-3 text-sm">Showing the {conversations.length} largest of {total}.</p>}
-    </div>
+  const [query, setQuery] = useState("");
+  const [by, setBy] = useState<"bytes" | "packets" | null>(null);
+  const text = (c: Conversation) => `${c.client} ${c.server} ${c.protocol}/${c.port ?? ""}`.toLowerCase();
+  const matching = conversations.filter((c) => text(c).includes(query.toLowerCase()));
+  const shown = by ? [...matching].sort((a, b) => b[by] - a[by]) : matching;
+  const peak = Math.max(1, ...conversations.map((c) => c.bytes));
+  const sortable = (key: "bytes" | "packets", title: string) => (
+    <th aria-sort={by === key ? "descending" : undefined}><button className="sort" onClick={() => setBy(by === key ? null : key)}>{title}{by === key ? " ↓" : ""}</button></th>
   );
-}
-
-function Hosts({ detail, onDevice }: { detail: CaptureDetail; onDevice: (assetId: number) => void }) {
   return (
-    <div className="space-y-4">
-      <div tabIndex={0} className="overflow-x-auto">
+    <section className="panel overflow-hidden">
+      <div className="panel-head">
+        <h3>{plural(shown.length, "conversation")}</h3>
+        <Filter label="Filter conversations" value={query} onChange={setQuery} />
+      </div>
+      <div tabIndex={0} className="max-h-[32rem] overflow-auto">
         <table className="data-table">
-          <thead><tr><th>Address</th><th>MAC</th><th>Sent</th><th>Received</th><th>In inventory</th></tr></thead>
+          <thead><tr><th>Client</th><th>Server</th><th>Service</th>{sortable("packets", "Packets")}{sortable("bytes", "Bytes")}<th>Connections</th></tr></thead>
           <tbody>
-            {detail.summary.endpoints.map((e) => (
-              <tr key={e.ip}>
-                <td className="ident">{e.ip}</td>
-                <td className="ident">{e.mac ?? ""}</td>
-                <td className="ident whitespace-nowrap">{e.sent}, {size(e.bytes_sent)}</td>
-                <td className="ident">{e.received}</td>
-                <td>
-                  {e.inventory ? (
-                    <>
-                      <button className="underline underline-offset-4" onClick={() => onDevice(e.inventory!.asset_id)}>{e.inventory.label ?? "Open device"}</button>
-                      {e.mac && e.inventory.mac && e.mac !== e.inventory.mac && <span className="block text-xs text-medium">different MAC than scanned</span>}
-                    </>
-                  ) : <span className="muted">not scanned</span>}
+            {shown.map((c, i) => (
+              <tr key={i}>
+                <td className="ident">{c.client}</td>
+                <td className="ident">{c.server}</td>
+                <td className="ident whitespace-nowrap">{c.protocol}{c.port !== null ? `/${c.port}` : ""}</td>
+                <td className="ident">{c.packets}</td>
+                <td className="ident whitespace-nowrap">
+                  {size(c.bytes)}
+                  <span aria-hidden className="mt-1 block h-1 w-28 rounded-full bg-deep"><span className="block h-full rounded-full bg-cyan/70" style={{ width: `${(c.bytes / peak) * 100}%` }} /></span>
                 </td>
+                <td className="text-sm whitespace-nowrap">{c.protocol === "TCP" && c.syn > 0 ? `${c.accepted} accepted, ${c.refused} refused of ${c.syn}` : <span className="muted">not seen starting</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {total > conversations.length && <p className="muted p-3 text-sm">Showing the {conversations.length} largest of {total}.</p>}
+    </section>
+  );
+}
+
+function Hosts({ detail, onDevice }: { detail: CaptureDetail; onDevice: (assetId: number) => void }) {
+  const [query, setQuery] = useState("");
+  const shown = detail.summary.endpoints.filter((e) => `${e.ip} ${e.mac ?? ""} ${e.inventory?.label ?? ""}`.toLowerCase().includes(query.toLowerCase()));
+  const peak = Math.max(1, ...detail.summary.endpoints.map((e) => e.bytes_sent));
+  return (
+    <div className="grid items-start gap-3 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section className="panel overflow-hidden">
+        <div className="panel-head">
+          <h3>{plural(shown.length, "address", "addresses")}</h3>
+          <Filter label="Filter hosts" value={query} onChange={setQuery} />
+        </div>
+        <div tabIndex={0} className="max-h-[32rem] overflow-auto">
+          <table className="data-table">
+            <thead><tr><th>Address</th><th>MAC</th><th>Sent</th><th>Received</th><th>In inventory</th></tr></thead>
+            <tbody>
+              {shown.map((e) => (
+                <tr key={e.ip}>
+                  <td className="ident">{e.ip}</td>
+                  <td className="ident">{e.mac ?? ""}</td>
+                  <td className="ident whitespace-nowrap">
+                    {e.sent}, {size(e.bytes_sent)}
+                    <span aria-hidden className="mt-1 block h-1 w-28 rounded-full bg-deep"><span className="block h-full rounded-full bg-cyan/70" style={{ width: `${(e.bytes_sent / peak) * 100}%` }} /></span>
+                  </td>
+                  <td className="ident">{e.received}</td>
+                  <td>
+                    {e.inventory ? (
+                      <>
+                        <button className="text-cyan underline underline-offset-4" onClick={() => onDevice(e.inventory!.asset_id)}>{e.inventory.label ?? "Open device"}</button>
+                        {e.mac && e.inventory.mac && e.mac !== e.inventory.mac && <span className="block text-xs text-medium">different MAC than scanned</span>}
+                      </>
+                    ) : <span className="muted">not scanned</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
       {detail.summary.dns_names.length > 0 && (
-        <section className="px-3 pb-3">
-          <h2>Names asked for</h2>
-          <ul className="mt-1">
-            {detail.summary.dns_names.map((n) => <li key={n.name} className="ident break-all">{n.name} <span className="muted">{n.count}</span></li>)}
+        <section className="panel p-4">
+          <h3>Names asked for</h3>
+          <ul tabIndex={0} className="mt-2 max-h-96 space-y-1 overflow-auto">
+            {detail.summary.dns_names.map((n) => <li key={n.name} className="flex justify-between gap-3"><span className="ident min-w-0 break-all">{n.name}</span><span className="muted ident">{n.count}</span></li>)}
           </ul>
         </section>
+      )}
+    </div>
+  );
+}
+
+function Fingerprint({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-center gap-2 rounded-md border border-line bg-deep px-3 py-1.5">
+      <FileDigit size={15} aria-hidden className="shrink-0 text-cyan" />
+      <p className="ident min-w-0 flex-1 break-all text-xs"><span className="muted">SHA-256 </span>{value}</p>
+      {navigator.clipboard && (
+        <button className="btn btn-icon" aria-label="Copy the SHA-256" title="Copy" onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true), () => setCopied(false))}>
+          {copied ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
+        </button>
       )}
     </div>
   );
@@ -191,8 +155,10 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
   const list = useResource<CaptureBrief[]>(`/${space}/captures`);
   const [chosen, setChosen] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("detections");
+  const [focus, setFocus] = useState<number | null>(null);
   const [baselineChoice, setBaseline] = useState<number | null | undefined>(undefined);
   const [problem, setProblem] = useState("");
+  const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState("");
   const captures = list.data ?? [];
   const current = captures.find((c) => c.id === chosen) ?? captures[0];
@@ -200,6 +166,12 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
   const demoBaseline = space === "demo" ? captures.find((c) => c.name.includes("baseline") && c.id !== current?.id)?.id : undefined;
   const baseline = baselineChoice === undefined ? (demoBaseline ?? null) : baselineChoice === current?.id ? null : baselineChoice;
   const anomaly = useResource<AnomalyResult>(current && baseline ? `/${space}/captures/${current.id}/anomalies?baseline=${baseline}` : null);
+
+  const open = (id: number | null) => {
+    setChosen(id);
+    setFocus(null);
+    setSaved("");
+  };
 
   const importFile = async (file: File | undefined) => {
     if (!file) return;
@@ -209,7 +181,7 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
     try {
       const name = file.name.replace(/[^\w .()-]/g, "_").slice(-120);
       const created = await api.upload<CaptureBrief>(`/${space}/captures?name=${encodeURIComponent(name)}`, file);
-      setChosen(created.id);
+      open(created.id);
       list.reload();
     } catch (error) {
       setProblem((error as Error).message);
@@ -220,78 +192,92 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
 
   const remove = async (capture: CaptureBrief) => {
     if (!window.confirm(`Delete the analysis of ${capture.name}?`)) return;
-    await api.remove(`/${space}/captures/${capture.id}`).then(() => { setChosen(null); list.reload(); }, (e: Error) => setProblem(e.message));
+    await api.remove(`/${space}/captures/${capture.id}`).then(() => { open(null); list.reload(); }, (e: Error) => setProblem(e.message));
   };
 
-  const exportJson = () => api.download(`/${space}/captures/${current.id}`, `netsentinel-traffic-${current.id}.json`).catch((e: Error) => setProblem(e.message));
+  const exportJson = () => {
+    const name = `netsentinel-traffic-${current.id}.json`;
+    api.download(`/${space}/captures/${current.id}`, name).then(() => setSaved(name), (e: Error) => setProblem(e.message));
+  };
 
+  const data = detail.data;
   return (
-    <div tabIndex={0} className="flex h-full min-h-0 flex-col max-lg:overflow-auto lg:flex-row">
-      <section aria-label="Captures" className="flex max-h-48 shrink-0 flex-col border-b border-contour lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between gap-2 border-b border-contour px-3 py-2">
-          <h1>Captures</h1>
-          {space === "live" && (
-            <label className="btn cursor-pointer focus-within:outline-2 focus-within:outline-teal">
-              <Upload size={14} />Import pcap
-              <input type="file" className="sr-only" accept=".pcap,.pcapng,.cap" disabled={Boolean(busy)} onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
-            </label>
+    <div tabIndex={0} className="h-full overflow-auto">
+      <PageHeader title="Traffic analytics" description="Captures analysed on this computer. Only headers and counts are kept.">
+        {space === "live" && (
+          <label className="btn btn-primary cursor-pointer focus-within:outline-2 focus-within:outline-cyan">
+            <Upload size={14} />Import pcap
+            <input type="file" className="sr-only" accept=".pcap,.pcapng,.cap" disabled={Boolean(busy)} onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+        )}
+      </PageHeader>
+      <div className="grid items-start gap-3 px-4 pb-4 lg:px-6 xl:grid-cols-[17rem_minmax(0,1fr)]">
+        <section aria-label="Captures" className="panel overflow-hidden xl:sticky xl:top-3">
+          <div className="panel-head"><AudioWaveform size={16} aria-hidden className="text-cyan" /><h2>Captures</h2></div>
+          {busy && <Loading what={`analysis of ${busy}`} />}
+          {list.loading && <Loading what="captures" />}
+          {problem && <div className="p-2"><Notice tone="error" title="Import failed">{problem}</Notice></div>}
+          <ul className="max-h-72 space-y-1 overflow-auto p-2 xl:max-h-[32rem]">
+            {captures.map((c) => (
+              <li key={c.id}>
+                <button aria-current={c.id === current?.id} onClick={() => open(c.id)} className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${c.id === current?.id ? "border-cyan bg-raised" : "border-transparent hover:bg-raised/60"}`}>
+                  <span className="block break-words font-medium">{c.name}</span>
+                  <span className="muted block text-xs">{plural(c.packets, "packet")} over {seconds(c.duration)}. {plural(c.detections, "detection")}.</span>
+                  {c.synthetic && <span className="mt-1 inline-block rounded-sm border border-dashed border-medium px-1.5 text-xs text-medium">synthetic</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div className="min-w-0 space-y-3">
+          {list.error && <Notice tone="error" title="Could not load captures">{list.error.message}</Notice>}
+          {!current && !list.loading && !list.error && (
+            <Empty title="No capture imported" icon={Cable}>
+              <p>Import a pcap or pcapng file taken on a network you are authorised to monitor.</p>
+            </Empty>
+          )}
+          {detail.error && <Notice tone="error" title="Could not open the capture">{detail.error.message}</Notice>}
+          {current && !data && !detail.error && <Loading what="capture" />}
+          {data && (
+            <div key={data.id} className="enter space-y-3">
+              <header className="panel space-y-3 p-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="min-w-0 break-all">{data.name}</h2>
+                  <span className="muted text-sm">{when(data.start)}</span>
+                  <div className="ml-auto flex gap-2">
+                    <button className="btn" onClick={exportJson}><Download size={14} />JSON</button>
+                    {space === "live" && <button className="btn" onClick={() => remove(current)}><Trash2 size={14} />Delete</button>}
+                  </div>
+                </div>
+                <Fingerprint key={data.sha256} value={data.sha256} />
+                {saved && <Notice tone="success">Saved {saved} to your downloads.</Notice>}
+              </header>
+              {data.summary.truncated && <Notice tone="warning">Only the first {data.summary.packets} packets were analysed.</Notice>}
+              <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
+                <Stat icon={Activity} label="Packets" value={data.summary.packets} hint={`over ${seconds(data.summary.duration)}`} />
+                <Stat icon={HardDrive} label="On the wire" value={size(data.summary.bytes)} hint="total size of frames" />
+                <Stat icon={ListTree} label="Conversations" value={data.summary.conversation_count} hint={`${plural(data.summary.endpoints.length, "address", "addresses")} seen`} />
+                <Stat icon={ShieldAlert} label="Rule detections" value={data.summary.detections.length} hint={data.summary.detections.length ? "listed below" : "no rule matched"} tint={data.summary.detections.length ? "text-high" : "text-cyan"} />
+              </div>
+              <div className="grid items-start gap-3 2xl:grid-cols-[minmax(0,3fr)_minmax(16rem,1fr)]">
+                <TrafficTimeline key={data.id} detail={data} windows={anomaly.data?.windows ?? []} focus={focus} />
+                <section className="panel p-4">
+                  <h3 className="mb-2 flex items-center gap-2"><Network size={16} aria-hidden className="text-cyan" />Packets by protocol</h3>
+                  <BarGroups label="Packets by protocol" groups={[{ title: "", bars: Object.entries(data.summary.protocols).map(([name, value]) => ({ name, value, color: "#22d3ee" })) }]} />
+                </section>
+              </div>
+              <Tabs label="Capture analysis" value={tab} onChange={setTab} items={[["detections", "Detections", ShieldAlert], ["anomalies", "Unusual activity", Sparkles], ["conversations", "Conversations", ListTree], ["hosts", "Hosts", Users]]} />
+              <div role="tabpanel" key={tab} className="enter">
+                {tab === "detections" && <Detections detail={data} focus={focus} onFocus={setFocus} />}
+                {tab === "anomalies" && (
+                  <AnomalyView capture={data} others={captures.filter((c) => c.id !== current.id)} baseline={baseline} onBaseline={setBaseline} result={anomaly.data} error={anomaly.error?.message} loading={anomaly.loading} />
+                )}
+                {tab === "conversations" && <Conversations detail={data} />}
+                {tab === "hosts" && <Hosts detail={data} onDevice={onDevice} />}
+              </div>
+            </div>
           )}
         </div>
-        {busy && <Loading what={`analysis of ${busy}`} />}
-        {list.loading && <Loading what="captures" />}
-        {problem && <Notice tone="error" title="Import failed">{problem}</Notice>}
-        <ul className="min-h-0 flex-1 overflow-auto">
-          {captures.map((c) => (
-            <li key={c.id}>
-              <button aria-current={c.id === current?.id} onClick={() => setChosen(c.id)} className={`w-full border-b border-contour/60 px-3 py-2 text-left hover:bg-raised ${c.id === current?.id ? "bg-raised shadow-[inset_3px_0_0_var(--color-teal)]" : ""}`}>
-                <span className="block break-words font-medium">{c.name}</span>
-                <span className="muted block text-xs">{plural(c.packets, "packet")} over {seconds(c.duration)}. {plural(c.detections, "detection")}.</span>
-                {c.synthetic && <span className="mt-1 inline-block border border-dashed border-medium px-1 text-xs text-medium">synthetic</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <div className="flex min-w-0 flex-col max-lg:shrink-0 lg:min-h-0 lg:flex-1">
-        {list.error && <Notice tone="error" title="Could not load captures">{list.error.message}</Notice>}
-        {!current && !list.loading && !list.error && (
-          <Empty title="No capture imported">
-            <p>Import a pcap or pcapng file taken on a network you are authorised to monitor. It is analysed here and only headers and counts are kept.</p>
-          </Empty>
-        )}
-        {detail.error && <Notice tone="error" title="Could not open the capture">{detail.error.message}</Notice>}
-        {current && !detail.data && !detail.error && <Loading what="capture" />}
-        {detail.data && (
-          <>
-            <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-contour px-3 py-2 text-sm">
-              <h2 className="break-all">{detail.data.name}</h2>
-              <span className="muted">{size(detail.data.summary.bytes)} on the wire, {when(detail.data.start)}</span>
-              <span className="muted">{Object.entries(detail.data.summary.protocols).map(([k, v]) => `${k} ${v}`).join(", ")}</span>
-              <div className="ml-auto flex gap-2">
-                <button className="btn" onClick={exportJson}><Download size={14} />JSON</button>
-                {space === "live" && <button className="btn" onClick={() => remove(current)}><Trash2 size={14} />Delete</button>}
-              </div>
-              <p className="ident muted w-full break-all text-xs">SHA-256 {detail.data.sha256}</p>
-            </header>
-            {detail.data.summary.truncated && <Notice tone="warning">Only the first {detail.data.summary.packets} packets were analysed.</Notice>}
-            <Strip detail={detail.data} windows={anomaly.data?.windows ?? []} />
-            <div role="tablist" aria-label="Capture analysis" tabIndex={0} className="flex overflow-x-auto border-b border-contour">
-              {(Object.keys(TABS) as Tab[]).map((key) => (
-                <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm ${tab === key ? "border-teal text-chalk" : "border-transparent text-pencil hover:text-chalk"}`}>
-                  {TABS[key]}
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel" tabIndex={0} className="lg:min-h-0 lg:flex-1 lg:overflow-auto">
-              {tab === "detections" && <Detections detail={detail.data} />}
-              {tab === "anomalies" && (
-                <Anomalies capture={detail.data} others={captures.filter((c) => c.id !== current.id)} baseline={baseline} onBaseline={setBaseline} result={anomaly.data} error={anomaly.error?.message} loading={anomaly.loading} />
-              )}
-              {tab === "conversations" && <Conversations detail={detail.data} />}
-              {tab === "hosts" && <Hosts detail={detail.data} onDevice={onDevice} />}
-            </div>
-          </>
-        )}
       </div>
     </div>
   );

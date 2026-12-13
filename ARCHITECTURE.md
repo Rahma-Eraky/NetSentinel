@@ -59,6 +59,16 @@ OpenVAS results are stored apart from findings, restricted to hosts inside the s
 
 The chart encodes certainty: solid spokes for reachability observed by the sensor, a dashed ring for the inferred shared segment, hatching for devices that were not enumerated or not observed. No link between two other hosts is ever drawn. In the default arrangement devices are spaced evenly, clockwise by address. The table view carries the same information for keyboard and screen reader use.
 
+| Part | Where |
+|---|---|
+| Colour, type, motion tokens and shared classes | `frontend/src/index.css` |
+| Sidebar and scan progress | `frontend/src/components/Shell.tsx` |
+| Page header, metric card, tabs | `frontend/src/design/layout.tsx` |
+| Donut and bar charts, drawn as SVG and HTML without a chart library | `frontend/src/design/charts.tsx` |
+| Packet timeline | `frontend/src/views/TrafficTimeline.tsx` |
+
+Severity has one colour set everywhere. Violet is used for the statistical detectors only. Motion answers loading, navigation and real scan progress; nothing animates to suggest traffic, and all of it is switched off when the system asks for reduced motion. Counts shown as "not checked" or "none read" mean the scan did not examine ports, which is different from zero.
+
 ## Decisions that differ from the first plan
 
 | Decision | Reason |

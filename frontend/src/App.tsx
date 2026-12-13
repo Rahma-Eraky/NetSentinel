@@ -1,11 +1,13 @@
-import { Activity, AudioWaveform, BookOpen, FileText, GitCompare, History, Radar, ScrollText, ShieldAlert } from "lucide-react";
+import { FlaskConical, PlugZap, Plus, Radar, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, useResource } from "./api";
 import { ScanDialog, ScopeDialog } from "./components/Dialogs";
+import { RunningBadge, Sidebar, type View } from "./components/Shell";
+import { Segmented, Tabs } from "./design/layout";
 import { Empty, Loading, Notice } from "./design/marks";
 import type { ChangeEvent, Scan, ScanDetail, Scope, Space, Status } from "./types";
 import { ChangesView } from "./views/ChangesView";
-import { ChartView } from "./views/ChartView";
+import { ChartView, ScanProgress } from "./views/ChartView";
 import { CompareView } from "./views/CompareView";
 import { FindingsView } from "./views/FindingsView";
 import { LearnView } from "./views/LearnView";
@@ -14,18 +16,6 @@ import { OpenVasView } from "./views/OpenVasView";
 import { ReportsView } from "./views/ReportsView";
 import { Timeline } from "./views/Timeline";
 import { TrafficView } from "./views/TrafficView";
-
-const VIEWS = [
-  { key: "chart", label: "Chart", icon: Radar },
-  { key: "findings", label: "Findings", icon: ShieldAlert },
-  { key: "changes", label: "Changes", icon: History },
-  { key: "compare", label: "Compare", icon: GitCompare },
-  { key: "traffic", label: "Traffic", icon: AudioWaveform },
-  { key: "reports", label: "Report", icon: FileText },
-  { key: "log", label: "Log", icon: ScrollText },
-  { key: "learn", label: "Learn", icon: BookOpen },
-] as const;
-type View = (typeof VIEWS)[number]["key"];
 
 export function App({ hasToken }: { hasToken: boolean }) {
   const [space, setSpace] = useState<Space>("live");
@@ -81,7 +71,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
   if (!hasToken || status.error?.status === 401) {
     return (
       <main className="flex h-full">
-        <Empty title="This tab is not connected">Open the full link that NetSentinel printed in your terminal. It carries the session token.</Empty>
+        <Empty title="This tab is not connected" icon={PlugZap}>Open the full link that NetSentinel printed in your terminal. It carries the session token.</Empty>
       </main>
     );
   }
@@ -92,16 +82,21 @@ export function App({ hasToken }: { hasToken: boolean }) {
     setView("chart");
   };
 
+  const compare = (before: number, after: number) => {
+    setPair([before, after]);
+    setView("compare");
+  };
+
   const body = () => {
     if (view === "learn") return <LearnView />;
     if (view === "log") return <LogView key={space} space={space} />;
     if (view === "traffic") return <TrafficView key={space} space={space} onDevice={(a) => openDevice(a)} />;
     const failure = scopes.error ?? scans.error ?? detail.error;
-    if (failure) return <div className="p-4"><Notice tone="error" title="Could not load data">{failure.message}</Notice></div>;
+    if (failure) return <div className="p-6"><Notice tone="error" title="Could not load data">{failure.message}</Notice></div>;
     if (scopes.loading) return <Loading what="scopes" />;
     if (!scope) {
       return (
-        <Empty title="No authorised scope yet">
+        <Empty title="No authorised scope yet" icon={ShieldCheck}>
           <p>Register the network you have permission to assess. Nothing is sent until you start a scan.</p>
           <div className="mt-4 flex justify-center gap-2">
             <button className="btn btn-primary" onClick={() => setDialog("scope")}>Register scope</button>
@@ -111,12 +106,13 @@ export function App({ hasToken }: { hasToken: boolean }) {
       );
     }
     if (scans.loading) return <Loading what="scans" />;
-    if (view === "changes") return <ChangesView space={space} events={events.data ?? []} scans={scans.data ?? []} onChanged={reloadEvents} onInvestigate={(s, a) => openDevice(a, s)} />;
+    if (view === "changes") return <ChangesView space={space} events={events.data ?? []} scans={scans.data ?? []} onChanged={reloadEvents} onInvestigate={(s, a) => openDevice(a, s)} onCompare={compare} />;
     if (view === "compare") return <CompareView space={space} scans={scans.data ?? []} pair={pair} onPair={setPair} />;
     if (!current) {
       return (
-        <Empty title={running ? "First scan in progress" : "No completed scan"}>
+        <Empty title={running ? "First scan in progress" : "No completed scan"} icon={Radar}>
           {running ? "The chart appears when it finishes." : "Start a scan to chart the devices in this scope."}
+          {running && <div className="mt-4 text-left text-text"><ScanProgress scan={running} /></div>}
           {!running && <div className="mt-4"><button className="btn btn-primary" onClick={() => setDialog("scan")}>New scan</button></div>}
         </Empty>
       );
@@ -125,14 +121,10 @@ export function App({ hasToken }: { hasToken: boolean }) {
     if (view === "findings") {
       return (
         <div className="flex min-h-0 flex-col">
-          <div role="tablist" aria-label="Findings source" className="flex border-b border-contour">
-            {([["own", "NetSentinel"], ["openvas", "OpenVAS comparison"]] as const).map(([key, label]) => (
-              <button key={key} role="tab" aria-selected={source === key} onClick={() => setSource(key)} className={`border-b-2 px-4 py-2 text-sm ${source === key ? "border-teal text-chalk" : "border-transparent text-pencil hover:text-chalk"}`}>
-                {label}
-              </button>
-            ))}
+          <div className="w-fit max-w-full px-4 pt-3 lg:px-6">
+            <Tabs label="Findings source" value={source} onChange={setSource} items={[["own", "NetSentinel"], ["openvas", "OpenVAS comparison"]]} />
           </div>
-          <div className="min-h-0 flex-1">
+          <div key={source} className="enter min-h-0 flex-1">
             {source === "own"
               ? <FindingsView detail={detail.data} selected={finding} onSelect={setFinding} onDevice={(a) => openDevice(a)} />
               : <OpenVasView key={`${space}-${detail.data.scope.id}`} space={space} detail={detail.data} />}
@@ -146,6 +138,8 @@ export function App({ hasToken }: { hasToken: boolean }) {
         space={space}
         detail={detail.data}
         changes={events.data ?? []}
+        latest={scans.data?.[0]}
+        running={running}
         selected={asset}
         onSelect={setAsset}
         onChanged={changed}
@@ -161,68 +155,56 @@ export function App({ hasToken }: { hasToken: boolean }) {
   const lesson = space === "demo" ? detail.data?.sensor.scenario : undefined;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-contour bg-slate px-3 py-2">
-        <p className="flex items-center gap-2 font-semibold [font-stretch:125%]">
-          <img src="/mark.svg" alt="" className="size-6" />NetSentinel
-        </p>
-        <div role="group" aria-label="Workspace" className="flex">
-          {(["live", "demo"] as Space[]).map((s) => (
-            <button key={s} aria-pressed={space === s} onClick={() => switchSpace(s)} className={`btn -ml-px first:ml-0 ${space === s ? (s === "demo" ? "relative border-medium bg-medium text-graphite hover:bg-medium" : "relative border-teal text-teal") : ""}`}>
-              {s === "live" ? "Live" : "Demo"}
-            </button>
-          ))}
-        </div>
-        {Boolean(scopes.data?.length) && (
-          <label className="flex items-center gap-2 text-sm">
-            <span className="muted">Scope</span>
-            <select className="field ident w-auto" value={scope?.id ?? ""} onChange={(e) => { setScopeId(Number(e.target.value)); setScanId(null); setAsset(null); setPair(null); }}>
-              {scopes.data?.map((s) => <option key={s.id} value={s.id}>{s.cidr} on {s.interface}</option>)}
-            </select>
-          </label>
+    <div className="flex h-full min-h-0 flex-col-reverse sm:flex-row">
+      <Sidebar view={view} space={space} alerts={alerts} onView={setView} />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-deep px-4 py-1.5 lg:px-6">
+          <p className="flex items-center gap-2 font-bold [font-stretch:125%] sm:hidden">
+            <img src="/mark.svg" alt="" className="size-7" />NetSentinel
+          </p>
+          <Segmented label="Workspace" value={space} onChange={switchSpace} items={[["live", "Live"], ["demo", "Demo"]]} />
+          {Boolean(scopes.data?.length) && (
+            <label className="flex items-center gap-2 text-sm">
+              <span className="muted max-sm:sr-only">Scope</span>
+              <select className="field ident w-auto max-sm:max-w-[11.5rem]" value={scope?.id ?? ""} onChange={(e) => { setScopeId(Number(e.target.value)); setScanId(null); setAsset(null); setPair(null); }}>
+                {scopes.data?.map((s) => <option key={s.id} value={s.id}>{s.cidr} on {s.interface}</option>)}
+              </select>
+            </label>
+          )}
+          {space === "live" && scope && <button className="btn max-sm:px-2" title="Add scope" onClick={() => setDialog("scope")}><Plus size={14} aria-hidden /><span className="max-sm:sr-only">Add scope</span></button>}
+          <div className="ml-auto flex items-center gap-3">
+            {running ? (
+              <RunningBadge phase={running.phase} progress={running.progress} onCancel={() => api.post(`/live/scans/${running.id}/cancel`).then(reloadScans, (e: Error) => setProblem(e.message))} />
+            ) : (
+              space === "live" && scope && <button className="btn btn-primary" disabled={!status.data} onClick={() => setDialog("scan")}><Radar size={15} aria-hidden />New scan</button>
+            )}
+          </div>
+        </header>
+
+        {space === "demo" && (
+          <div tabIndex={0} className="flex max-h-28 gap-2 overflow-auto border-b border-medium/60 bg-medium/10 px-4 py-1.5 text-sm lg:px-6">
+            <FlaskConical size={16} aria-hidden className="mt-0.5 shrink-0 text-medium" />
+            <details className="min-w-0 flex-1">
+              <summary>
+                <strong className="text-medium">Demonstration data.</strong> Fictional network, no traffic sent.
+                <span className="ml-2 text-medium underline underline-offset-4">What this shows</span>
+              </summary>
+              {view === "traffic" ? <p className="enter">The two captures are synthetic, built to show each detector.</p> : lesson && <p className="enter"><span className="font-semibold">{lesson.title}:</span> {lesson.lesson}</p>}
+            </details>
+          </div>
         )}
-        {space === "live" && scope && <button className="btn" onClick={() => setDialog("scope")}>Add scope</button>}
-        <div className="ml-auto flex items-center gap-3">
-          {running ? (
-            <div role="status" className="flex items-center gap-3 text-sm">
-              <Activity size={15} aria-hidden className="text-teal" />
-              <span>{running.phase}</span>
-              <progress aria-label="Scan progress" max={1} value={running.progress} className="h-1.5 w-40 accent-teal" />
-              <span className="ident w-10">{Math.round(running.progress * 100)}%</span>
-              <button className="btn" onClick={() => api.post(`/live/scans/${running.id}/cancel`).then(reloadScans, (e: Error) => setProblem(e.message))}>Cancel scan</button>
-            </div>
-          ) : (
-            space === "live" && scope && <button className="btn btn-primary" disabled={!status.data} onClick={() => setDialog("scan")}>New scan</button>
+        <div className="space-y-2 px-4 pt-2 empty:hidden lg:px-6">
+          {problem && <Notice tone="error">{problem}</Notice>}
+          {status.error && <Notice tone="error" title="Disconnected">{status.error.message} <button className="underline" onClick={reloadStatus}>Try again</button></Notice>}
+          {space === "live" && last && (last.status === "failed" || last.status === "cancelled") && (
+            <Notice tone={last.status === "failed" ? "error" : "warning"} title={`Scan ${last.id} ${last.status}`}>{last.error}</Notice>
           )}
         </div>
-      </header>
 
-      {space === "demo" && (
-        <div tabIndex={0} className="border-b border-medium bg-medium/10 px-3 py-1.5 text-sm max-sm:max-h-16 max-sm:overflow-auto">
-          <strong className="text-medium">Demonstration data.</strong> Fictional network, no traffic sent.{" "}
-          {view === "traffic" ? <span>The two captures are synthetic, built to show each detector.</span> : lesson && <span><span className="font-semibold">{lesson.title}:</span> {lesson.lesson}</span>}
-        </div>
-      )}
-      {problem && <Notice tone="error">{problem}</Notice>}
-      {status.error && <Notice tone="error" title="Disconnected">{status.error.message} <button className="underline" onClick={reloadStatus}>Try again</button></Notice>}
-      {space === "live" && last && (last.status === "failed" || last.status === "cancelled") && (
-        <Notice tone={last.status === "failed" ? "error" : "warning"} title={`Scan ${last.id} ${last.status}`}>{last.error}</Notice>
-      )}
-
-      <div className="flex min-h-0 flex-1 flex-col-reverse sm:flex-row">
-        <nav aria-label="Views" className="flex shrink-0 overflow-x-auto border-t border-contour bg-slate sm:w-20 sm:flex-col sm:border-r sm:border-t-0">
-          {VIEWS.map(({ key, label, icon: Icon }) => (
-            <button key={key} onClick={() => setView(key)} aria-current={view === key ? "page" : undefined} className={`relative flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-3 text-xs sm:flex-none ${view === key ? "bg-graphite text-teal" : "text-pencil hover:text-chalk"}`}>
-              <Icon size={19} aria-hidden />
-              {label}
-              {key === "changes" && alerts > 0 && <span className="ident absolute right-2 top-1.5 bg-high px-1 text-graphite" aria-label={`${alerts} unreviewed alerts`}>{alerts}</span>}
-            </button>
-          ))}
-        </nav>
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col [&>*]:min-h-0 [&>*]:flex-1">{body()}</div>
+          <div key={`${space}-${view}`} className="enter flex min-h-0 flex-1 flex-col [&>*]:min-h-0 [&>*]:flex-1">{body()}</div>
           {scope && completed.length > 0 && (view === "chart" || view === "findings" || view === "reports") && (
-            <Timeline scans={scans.data ?? []} selected={current?.id ?? null} onSelect={(id) => { setScanId(id); setFinding(null); }} onCompare={(a, b) => { setPair([a, b]); setView("compare"); }} />
+            <Timeline scans={scans.data ?? []} selected={current?.id ?? null} onSelect={(id) => { setScanId(id); setFinding(null); }} onCompare={compare} />
           )}
         </main>
       </div>

@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const token = () => readFileSync(join(process.env.NETSENTINEL_E2E_DATA as string, "token"), "utf8").trim();
 const shots = process.env.NETSENTINEL_SHOTS;
-const VIEWS = ["Chart", "Findings", "Changes", "Compare", "Traffic", "Report", "Log", "Learn"];
+const VIEWS = ["Network", "Findings", "Changes", "Compare", "Traffic", "Reports", "Activity log", "Learn"];
 const SIZES = { desktop: { width: 1366, height: 768 }, phone: { width: 390, height: 800 } };
 
 const view = (page: Page, name: string) => page.getByRole("navigation", { name: "Views" }).getByRole("button", { name: new RegExp(`^${name}`) });
@@ -30,7 +30,7 @@ async function problems(page: Page, label: string) {
 
 async function settle(page: Page, label: string) {
   await expect(page.getByRole("status").filter({ hasText: /^Loading/ })).toHaveCount(0);
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(shots ? 800 : 250);
   if (shots) await page.screenshot({ path: join(shots, `${label}.png`) });
 }
 
@@ -75,12 +75,12 @@ test("a service failure is explained in every view and can be retried", async ({
   await page.getByRole("button", { name: "Demo", exact: true }).click();
   await expect(page.getByTestId("topology")).toBeVisible();
   await page.route("**/api/demo/**", (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{"detail":"The database is unavailable."}' }));
-  for (const name of ["Traffic", "Log"]) {
+  for (const name of ["Traffic", "Activity log"]) {
     await view(page, name).click();
     await expect(page.getByRole("alert").first()).toContainText("The database is unavailable.");
   }
   await page.unroute("**/api/demo/**");
-  await view(page, "Chart").click();
+  await view(page, "Network").click();
   await view(page, "Traffic").click();
   await expect(page.getByRole("heading", { name: "Synthetic incident" })).toBeVisible();
 });

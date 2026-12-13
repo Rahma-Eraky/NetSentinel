@@ -1,7 +1,8 @@
-import { X } from "lucide-react";
+import { CircleHelp, Monitor, Router, Server, X } from "lucide-react";
 import { useState } from "react";
 import { api, useResource } from "../api";
-import { GradeMark, LevelMark, Notice } from "../design/marks";
+import { Tabs } from "../design/layout";
+import { GradeMark, LevelMark, Loading, Notice } from "../design/marks";
 import { when , priorityBand } from "../format";
 import type { Finding, Host, Observation, Space } from "../types";
 
@@ -14,6 +15,8 @@ function probeText(name: string, probe: Host["methods"][string]): string {
   if (name === "tcp") return `port ${probe.port}: ${probe.reply}`;
   return "answered neighbour resolution";
 }
+
+const ROLE_ICON = { server: Server, workstation: Monitor, gateway: Router, unknown: CircleHelp } as Record<string, typeof Server>;
 
 interface Props {
   space: Space;
@@ -38,11 +41,16 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
       (e: Error) => setError(e.message),
     );
 
+  const RoleIcon = ROLE_ICON[host.role.role] ?? CircleHelp;
+
   return (
-    <aside aria-label={`Device ${host.ip}`} className="flex min-h-0 flex-col bg-slate">
-      <header className="border-b border-contour p-3">
+    <aside aria-label={`Device ${host.ip}`} className="flex min-h-0 flex-col">
+      <header className="border-b border-line p-4">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="ident text-2xl">{host.ip}</h2>
+          <div className="flex items-center gap-3">
+            <span aria-hidden className="flex size-11 items-center justify-center rounded-lg border border-edge bg-deep text-cyan"><RoleIcon size={22} /></span>
+            <h2 className="ident text-2xl">{host.ip}</h2>
+          </div>
           <button className="btn btn-icon" onClick={onClose} aria-label="Close device panel"><X size={16} /></button>
         </div>
         <p className="muted">{host.label || host.hostname || "No name observed"}</p>
@@ -62,25 +70,20 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
         </dl>
       </header>
 
-      <div role="tablist" aria-label="Device details" className="flex border-b border-contour">
-        {TABS.map((name) => (
-          <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`flex-1 border-b-2 px-2 py-2 text-sm ${tab === name ? "border-teal text-chalk" : "border-transparent text-pencil hover:text-chalk"}`}>
-            {name}
-            {name === "Findings" && findings.length > 0 && <span className="ident ml-1">{findings.length}</span>}
-          </button>
-        ))}
+      <div className="px-3 pt-3">
+        <Tabs label="Device details" value={tab} onChange={setTab} items={TABS.map((name) => [name, name === "Findings" && findings.length > 0 ? `${name} ${findings.length}` : name])} />
       </div>
 
-      <div role="tabpanel" tabIndex={0} className="min-h-0 flex-1 overflow-auto p-3 text-sm">
+      <div role="tabpanel" tabIndex={0} key={tab} className="enter min-h-0 flex-1 overflow-auto p-4 text-sm">
         {tab === "Evidence" && (
           <>
             <h3>How it was found</h3>
-            <ul className="mt-2 divide-y divide-contour/60">
+            <ul className="mt-2 divide-y divide-line">
               {["arp", "icmp", "tcp"].map((name) => {
                 const probe = host.methods[name] ?? { responded: false };
                 return (
                   <li key={name} className="flex gap-3 py-1.5">
-                    <span aria-hidden className={`mt-1.5 size-2.5 shrink-0 border ${probe.responded ? "border-teal bg-teal" : "border-pencil"}`} />
+                    <span aria-hidden className={`mt-1.5 size-2.5 shrink-0 border ${probe.responded ? "border-ok bg-ok" : "border-muted"}`} />
                     <span className="w-24 shrink-0">{METHOD_NAMES[name]}</span>
                     <span className="muted">{probeText(name, probe)}</span>
                   </li>
@@ -90,7 +93,7 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
             <p className="muted mt-3 text-xs">First seen {when(host.first_seen)}. Last seen {when(host.last_seen)}.</p>
             <form
               key={`${host.asset_id}-${host.label}`}
-              className="mt-5 space-y-3 border-t border-contour pt-3"
+              className="mt-5 space-y-3 border-t border-line pt-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 save({ label: new FormData(event.currentTarget).get("label") as string });
@@ -119,16 +122,16 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
         {tab === "Ports" && !host.enumerated && <Notice title="Ports are unknown">This snapshot did not enumerate the device. Run a profile with a port scan.</Notice>}
         {tab === "Ports" && host.enumerated && (
           <>
-            <ul className="divide-y divide-contour/60">
+            <ul className="divide-y divide-line">
               {host.ports.map((port) => (
                 <li key={`${port.protocol}${port.port}`} className="py-2">
                   <p className="flex items-baseline justify-between gap-2">
                     <span className="ident font-semibold">{port.protocol}/{port.port}</span>
-                    <span className={port.state === "open" ? "text-teal" : "muted"}>{port.state}, {port.reason}</span>
+                    <span className={port.state === "open" ? "text-ok" : "muted"}>{port.state}, {port.reason}</span>
                   </p>
                   <p>{port.service ?? "unidentified"} <span className="ident muted">{[port.product, port.version, port.extra_info].filter(Boolean).join(" ")}</span></p>
                   {port.scripts.map((s) => (
-                    <pre key={s.id} className="ident mt-1 overflow-auto whitespace-pre-wrap break-all border-l border-contour pl-2 text-xs muted">{s.id}: {s.output}</pre>
+                    <pre key={s.id} className="ident mt-1 overflow-auto whitespace-pre-wrap break-all border-l border-line pl-2 text-xs muted">{s.id}: {s.output}</pre>
                   ))}
                 </li>
               ))}
@@ -139,7 +142,7 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
 
         {tab === "Findings" && (
           findings.length ? (
-            <ul className="divide-y divide-contour/60">
+            <ul className="divide-y divide-line">
               {findings.map((finding) => (
                 <li key={finding.id}>
                   <button className="block w-full py-2 text-left hover:bg-raised" onClick={() => onFinding(finding.id)}>
@@ -159,11 +162,11 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
 
         {tab === "History" && (
           <>
-            {history.loading && <p className="muted">Loading history</p>}
+            {history.loading && <Loading what="history" />}
             {history.error && <Notice tone="error">{history.error.message}</Notice>}
             <ol className="space-y-2">
               {history.data?.map((o) => (
-                <li key={o.scan_id} className="border-l border-contour pl-3">
+                <li key={o.scan_id} className="border-l border-line pl-3">
                   <p>Scan <span className="ident">{o.scan_id}</span>, {when(o.at)}</p>
                   <p className="muted">
                     <span className="ident">{o.ip}</span> answered {o.methods.map((m) => m.toUpperCase()).join(", ")}

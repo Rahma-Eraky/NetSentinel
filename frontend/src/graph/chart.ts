@@ -15,8 +15,11 @@ export interface ChartElement {
 }
 
 const TAU = Math.PI * 2;
-const MIN_RADIUS = 230;
-const SPACING = 104;
+const MIN_RADIUS = 160;
+const SPACING = 130;
+export const WIDE = 2;
+export const TALL = 0.9;
+const LETTER: Record<string, string> = { critical: "C", high: "H", medium: "M", low: "L" };
 
 export const lastOctet = (ip: string) => Number(ip.split(".")[3]);
 
@@ -42,7 +45,7 @@ export function byRole(hosts: Host[]): Point[] {
     const column = columns.indexOf(host.role.role);
     const row = used[host.role.role] ?? 0;
     used[host.role.role] = row + 1;
-    return { x: (column - 1.5) * 190 + Math.floor(row / 6) * 70, y: 150 + (row % 6) * 105 };
+    return { x: (column - 1.5) * 220 + Math.floor(row / 6) * 90, y: 180 + (row % 6) * 150 };
   });
 }
 
@@ -57,6 +60,17 @@ export function matches(host: Host, query: string): boolean {
   return fields.some((field) => field?.toLowerCase().includes(needle));
 }
 
+function tooltip(host: Host): string {
+  const found = Object.entries(host.methods).filter(([, probe]) => probe.responded).map(([name]) => name.toUpperCase()).join(", ");
+  const ports = host.enumerated ? `${host.open_ports.length} open ${host.open_ports.length === 1 ? "port" : "ports"}` : "ports not enumerated";
+  return [
+    host.ip,
+    `${hostName(host)}, role ${host.role.certainty}`,
+    `${ports}, ${host.risk.findings} ${host.risk.findings === 1 ? "finding" : "findings"}`,
+    found ? `answered ${found}` : "no reply in this scan",
+  ].join("\n");
+}
+
 export function buildChart(detail: ScanDetail, arrangement: Arrangement, visible: (host: Host) => boolean, changes: ChangeEvent[] = []): ChartElement[] {
   const { hosts } = detail;
   const missing = changes.filter((c) => c.kind === "device_missing" && c.scan_id === detail.scan.id && c.ip);
@@ -64,23 +78,22 @@ export function buildChart(detail: ScanDetail, arrangement: Arrangement, visible
   const octets = [...hosts.map((h) => lastOctet(h.ip)), ...missing.map((c) => lastOctet(c.ip as string))];
   const radius = ringRadius(octets.length);
   const elements: ChartElement[] = [];
-  const positions = arrangement === "address" ? clockwise(octets).map((angle) => onBearing(angle, radius)) : byRole(hosts);
+  const positions = arrangement === "address" ? clockwise(octets).map((angle) => onBearing(angle, radius)).map((p) => ({ x: Math.round(p.x * WIDE), y: Math.round(p.y * TALL) })) : byRole(hosts);
 
   if (arrangement === "address") {
-    elements.push({ group: "nodes", data: { id: "segment", label: detail.scope.cidr.endsWith("/32") ? `Scope ${detail.scope.cidr}. Segment membership inferred` : `${detail.scope.cidr} segment, inferred. Clockwise by address`, size: String(radius * 2) }, classes: "segment", position: { x: 0, y: 0 } });
+    elements.push({ group: "nodes", data: { id: "segment", label: detail.scope.cidr.endsWith("/32") ? `Scope ${detail.scope.cidr}. Segment membership inferred` : `${detail.scope.cidr} segment, inferred. Clockwise by address`, width: String(radius * 2 * WIDE), height: String(radius * 2 * TALL) }, classes: "segment", position: { x: 0, y: 0 } });
   }
-  const sensorOctet = detail.sensor.ip ? `.${lastOctet(detail.sensor.ip)}` : "";
-  elements.push({ group: "nodes", data: { id: "sensor", label: `this sensor ${sensorOctet}` }, classes: "sensor", position: { x: 0, y: 0 } });
+  elements.push({ group: "nodes", data: { id: "sensor", label: detail.sensor.ip ? `This sensor\n${detail.sensor.ip}` : "This sensor", tip: `This sensor\n${detail.sensor.ip ?? "address not recorded"}\nevery line starts from here` }, classes: "sensor", position: { x: 0, y: 0 } });
 
   hosts.forEach((host, i) => {
-    const score = host.risk.score === null ? "" : `  ${host.risk.score.toFixed(1)}`;
+    const score = host.risk.score === null ? "" : `  ${LETTER[host.risk.level] ?? ""} ${host.risk.score.toFixed(1)}`;
     const classes = ["host", `level-${host.risk.level}`, `role-${host.role.role}`];
     if (!host.methods.arp?.responded) classes.push("membership-inferred");
     if (!visible(host)) classes.push("dim");
     if (fresh.has(host.asset_id)) classes.push("fresh");
     const name = fresh.has(host.asset_id) ? `new, ${hostName(host)}` : hostName(host);
     const id = `a${host.asset_id}`;
-    elements.push({ group: "nodes", data: { id, label: `.${lastOctet(host.ip)}${score}\n${name}` }, classes: classes.join(" "), position: positions[i] });
+    elements.push({ group: "nodes", data: { id, label: `${host.ip}\n${name}${score}`, tip: tooltip(host) }, classes: classes.join(" "), position: positions[i] });
     const observed = Object.values(host.methods).some((m) => m.responded);
     elements.push({ group: "edges", data: { id: `e${host.asset_id}`, source: "sensor", target: id }, classes: `${observed ? "observed" : "inferred"}${visible(host) ? "" : " dim"}` });
   });
@@ -88,7 +101,7 @@ export function buildChart(detail: ScanDetail, arrangement: Arrangement, visible
   if (arrangement === "address") {
     missing.forEach((event, i) => {
       const id = `gone${event.asset_id}`;
-      elements.push({ group: "nodes", data: { id, label: `.${lastOctet(event.ip as string)}\nnot observed` }, classes: "host missing", position: positions[hosts.length + i] });
+      elements.push({ group: "nodes", data: { id, label: `${event.ip}\nnot observed`, tip: `${event.ip}\nseen before, not observed in this scan\nnot proof that it was removed` }, classes: "host missing role-unknown", position: positions[hosts.length + i] });
     });
   }
   return elements;

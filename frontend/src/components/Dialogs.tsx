@@ -11,12 +11,12 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
     if (element && !element.open) element.showModal();
   }, []);
   return (
-    <dialog ref={dialog} onClose={onClose} aria-label={title} className="w-[34rem] max-w-[calc(100vw-2rem)]">
-      <header className="flex items-center justify-between border-b border-contour px-4 py-2">
+    <dialog ref={dialog} onClose={onClose} aria-label={title} className="w-[36rem] max-w-[calc(100vw-2rem)]">
+      <header className="flex items-center justify-between border-b border-line px-5 py-3">
         <h2>{title}</h2>
         <button className="btn btn-icon" onClick={onClose} aria-label="Close"><X size={16} /></button>
       </header>
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </dialog>
   );
 }
@@ -78,8 +78,8 @@ export function ScanDialog({ status, scope, onClose, onStarted }: { status: Stat
         <fieldset>
           <legend className="font-semibold">Profile</legend>
           {status.profiles.map((p) => (
-            <label key={p.key} className={`flex gap-2 border-b border-contour/60 py-1.5 ${usable(p.key, p.privileged) ? "" : "opacity-50"}`}>
-              <input type="radio" name="profile" value={p.key} checked={profile === p.key} disabled={!usable(p.key, p.privileged)} onChange={() => setProfile(p.key)} />
+            <label key={p.key} className={`mt-1.5 flex gap-3 rounded-md border px-3 py-2 transition-colors ${profile === p.key ? "border-cyan bg-raised" : "border-line bg-deep"} ${usable(p.key, p.privileged) ? "cursor-pointer hover:border-edge" : "opacity-50"}`}>
+              <input className="accent-cyan" type="radio" name="profile" value={p.key} checked={profile === p.key} disabled={!usable(p.key, p.privileged)} onChange={() => setProfile(p.key)} />
               <span><span className="font-medium">{p.name}</span><span className="muted block text-xs">{p.summary}</span></span>
             </label>
           ))}
@@ -91,19 +91,19 @@ export function ScanDialog({ status, scope, onClose, onStarted }: { status: Stat
         </label>
         <fieldset>
           <legend className="font-semibold">Pre-scan checks</legend>
-          {preflight.loading && <p className="muted">Checking the network</p>}
+          {preflight.loading && <div><p className="muted">Checking the network</p><div aria-hidden className="skeleton mt-1 h-16" /></div>}
           {preflight.error && <Notice tone="error">{preflight.error.message}</Notice>}
           <ul className="mt-1">
             {preflight.data?.checks.map((c) => (
               <li key={c.name} className="flex gap-2 py-0.5">
-                {c.passed ? <Check size={15} className="mt-0.5 shrink-0 text-teal" aria-label="Passed" /> : <X size={15} className="mt-0.5 shrink-0 text-critical" aria-label="Failed" />}
+                {c.passed ? <Check size={15} className="mt-0.5 shrink-0 text-ok" aria-label="Passed" /> : <X size={15} className="mt-0.5 shrink-0 text-critical" aria-label="Failed" />}
                 <span>{c.name}<span className="muted">: {c.detail}</span></span>
               </li>
             ))}
           </ul>
           {preflight.data && !preflight.data.ready && <button type="button" className="btn mt-1" onClick={preflight.reload}>Run checks again</button>}
         </fieldset>
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 [&_input]:accent-cyan">
           <label className="flex gap-2"><input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} />I am authorised to scan these machines.</label>
           <label className="flex gap-2"><input type="checkbox" checked={isolated} onChange={(e) => setIsolated(e.target.checked)} />I checked that the target VMs have no NAT or bridged adapter.</label>
           <label className="flex gap-2"><input type="checkbox" checked={lookup} onChange={(e) => setLookup(e.target.checked)} />Look up versions in NVD. Sends only product names and versions to NIST.</label>
@@ -112,7 +112,7 @@ export function ScanDialog({ status, scope, onClose, onStarted }: { status: Stat
           <input className="field ident mt-1" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="off" />
         </label>
         {error && <Notice tone="error">{error}</Notice>}
-        <div className="sticky -bottom-4 -mx-4 -mb-4 flex justify-end gap-2 border-t border-contour bg-slate px-4 py-3"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!ready}>Start scan</button></div>
+        <div className="sticky -bottom-5 -mx-5 -mb-5 flex justify-end gap-2 border-t border-line bg-surface px-5 py-3"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!ready}>Start scan</button></div>
       </form>
     </Modal>
   );
