@@ -14,7 +14,7 @@ MAX_DETAILED_FINDINGS = 150
 
 base = getSampleStyleSheet()
 TITLE = ParagraphStyle("title", parent=base["Title"], fontName="Helvetica-Bold", fontSize=20, textColor=INK, alignment=0, spaceAfter=4)
-HEADING = ParagraphStyle("heading", parent=base["Heading2"], fontName="Helvetica-Bold", fontSize=13, textColor=TEAL, spaceBefore=12, spaceAfter=6)
+HEADING = ParagraphStyle("heading", parent=base["Heading2"], fontName="Helvetica-Bold", fontSize=13, textColor=TEAL, spaceBefore=12, spaceAfter=6, keepWithNext=1)
 SUB = ParagraphStyle("sub", parent=base["Heading3"], fontName="Helvetica-Bold", fontSize=10.5, textColor=INK, spaceBefore=8, spaceAfter=3)
 BODY = ParagraphStyle("body", parent=base["BodyText"], fontSize=9, leading=12.5, textColor=INK)
 SMALL = ParagraphStyle("small", parent=BODY, fontSize=7.8, leading=10)

@@ -1,6 +1,6 @@
 # NetSentinel: project plan
 
-Status: awaiting approval. Nothing has been implemented, installed or scanned.
+Status: approved 2026-12-13. Progress is tracked in `IMPLEMENTATION_CHECKLIST.md`; changes to the design are listed in `ARCHITECTURE.md`.
 Prepared 2026-12-13.
 
 ## 1. Course requirements

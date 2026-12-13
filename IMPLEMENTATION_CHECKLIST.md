@@ -1,0 +1,26 @@
+# Implementation checklist
+
+`Built` means code exists. `Tested` means automated or simulated tests pass. `Lab` means validated against real machines. A phase is complete only when its acceptance criteria in `PROJECT_PLAN.md` are met.
+
+| Phase | Item | Built | Tested | Lab |
+|---|---|---|---|---|
+| 1 | Scope registry, preflight, audit, token and host checks | yes | yes | no |
+| 1 | Design system and workspace | yes | yes | n/a |
+| 2 | ICMP, TCP, ARP discovery and comparison | yes | simulated | **no** |
+| 2 | Nmap profiles, runner, parser, progress, cancel | yes | simulated | **no** |
+| 2 | Privileged helper and installer | yes | unprivileged only | **no** |
+| 3 | Chart, inspector, table, search, filters, keyboard | yes | yes, demo data | no |
+| 4 | Snapshots, comparison, alerts, timeline | yes | yes | **no** |
+| 5 | NVD client, cache, matching, grades, KEV | yes | yes, one real API fetch | no |
+| 5 | Priority score and remediation | yes | yes | n/a |
+| 6 | PDF and JSON reports | yes | yes | no |
+| 6 | Demo mode | yes | yes | n/a |
+| 7 | Traffic and PCAP analysis | no | | |
+| 8 | Anomaly detection study | no | | |
+| 9 | Documentation | yes | | |
+| 9 | Clean setup from README on a fresh copy | no | | |
+| 9 | Live lab validation and rehearsal | no | | |
+
+Phase status: 1, 3 and 6 meet their criteria. Phase 2 does **not**: its criterion needs a live scan matched against manual Nmap. Phase 4 needs its lab check. Phase 5 meets its automated criterion.
+
+Not yet done from the advanced list: OpenVAS XML import, bounded live capture.

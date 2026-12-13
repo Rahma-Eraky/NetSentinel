@@ -52,9 +52,9 @@ def compare(previous: dict, current: dict, known_before: set[int]) -> list[dict]
     for asset_id, host in new_hosts.items():
         if asset_id not in old_hosts:
             found_by = ", ".join(sorted(m.upper() for m in host["methods"]))
-            if asset_id in known_before:
+            if asset_id in known_before and host["ip"] in previous["targets"]:
                 changes.append(change("device_returned", "info", asset_id, f"{host['ip']} is back", found_by=found_by))
-            elif host["ip"] in previous["targets"]:
+            elif asset_id not in known_before and host["ip"] in previous["targets"]:
                 changes.append(change("new_device", "alert", asset_id, f"New device at {host['ip']}", mac=host["mac"], found_by=found_by))
     for asset_id, old in old_hosts.items():
         new = new_hosts.get(asset_id)

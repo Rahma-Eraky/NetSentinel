@@ -105,3 +105,42 @@ def test_nvd_outage_is_a_warning_not_a_clean_result(database, make_engine, scope
     assert scan.status == "completed"
     assert any("503" in w for w in scan.warnings)
     assert detail(database, scan.id)["coverage"]["failed"]
+
+
+def events_of(database, scan_id):
+    with database.session() as session:
+        return sorted((e.kind, e.title) for e in session.scalars(select(Event).where(Event.scan_id == scan_id)))
+
+
+def test_a_failed_scan_does_not_make_a_device_look_familiar(database, make_engine, scope):
+    run(database, make_engine(SERVER), scope)
+    absent = Nmap()
+    absent.path = "/nonexistent/nmap"
+    assert run(database, make_engine({**SERVER, **SILENT}, nmap=absent), scope).status == "failed"
+    third = run(database, make_engine({**SERVER, **SILENT}), scope)
+    assert [kind for kind, _ in events_of(database, third.id)] == ["new_device"]
+
+
+def test_a_single_host_scan_does_not_disturb_the_history_of_others(database, make_engine, scope):
+    everyone = {**SERVER, **SILENT}
+    run(database, make_engine(everyone), scope)
+    narrow = run(database, make_engine(everyone), scope, targets=["192.168.56.20"])
+    full = run(database, make_engine(everyone), scope)
+    assert events_of(database, narrow.id) == [] and events_of(database, full.id) == []
+    gone = run(database, make_engine(SERVER), scope)
+    assert [kind for kind, _ in events_of(database, gone.id)] == ["device_missing"]
+
+
+def test_a_device_that_moved_keeps_its_identity_when_another_takes_its_address(database, make_engine, scope):
+    first = {"192.168.56.30": responding("08:00:27:00:00:aa")}
+    swapped = {"192.168.56.30": responding("08:00:27:00:00:bb"), "192.168.56.40": responding("08:00:27:00:00:aa")}
+    run(database, make_engine(first), scope)
+    second = run(database, make_engine(swapped), scope)
+    kinds = [kind for kind, _ in events_of(database, second.id)]
+    assert kinds == ["address_changed", "new_device"]
+
+
+def test_a_replaced_device_at_the_same_address_raises_a_mac_alert(database, make_engine, scope):
+    run(database, make_engine({"192.168.56.30": responding("08:00:27:00:00:aa")}), scope)
+    second = run(database, make_engine({"192.168.56.30": responding("08:00:27:00:00:bb")}), scope)
+    assert [kind for kind, _ in events_of(database, second.id)] == ["mac_changed"]

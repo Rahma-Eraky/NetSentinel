@@ -21,12 +21,15 @@ GRADES = {
 }
 
 
-def methodology(scan: Scan) -> list[str]:
-    steps = [
+DEMO_NOTE = "These are generated teaching records. No probe or scanner ran. Only the analysis steps below were applied to them."
+
+
+def methodology(scan: Scan, demo: bool = False) -> list[str]:
+    steps = [DEMO_NOTE] if demo else [
         "Scope was checked against private address space, the allowed interface and the routing table before any probe.",
         "Hosts were probed by ICMP echo, TCP connection attempts and ARP neighbour resolution, recorded separately.",
     ]
-    if scan.profile != "discovery":
+    if not demo and scan.profile != "discovery":
         steps.append(f"Ports and services were enumerated with the {scan.profile} profile using Nmap" + (" through the privileged helper." if scan.privileged else " without privileges."))
     steps.append("Services with a concrete version and CPE were compared with NVD records, and rule checks were applied to observed evidence.")
     steps.append(
@@ -47,7 +50,7 @@ def build(session: Session, scan: Scan, space: str, compare_to: Scan | None = No
         "scope": detail["scope"],
         "scan": detail["scan"],
         "sensor": detail["sensor"],
-        "methodology": methodology(scan),
+        "methodology": methodology(scan, space == "demo"),
         "evidence_grades": GRADES,
         "exposure": views.exposure(detail),
         "assets": detail["hosts"],

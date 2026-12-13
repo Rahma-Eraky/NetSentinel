@@ -29,29 +29,37 @@ class DiscoveredHost:
     methods: dict = field(default_factory=dict)
 
 
-def find_asset(session: Session, scope_id: int, host: DiscoveredHost) -> Asset | None:
-    query = select(Asset).where(Asset.scope_id == scope_id)
-    if host.mac:
-        matched = session.scalars(query.where(Asset.mac == host.mac)).first()
-        if matched:
-            return matched
-        return session.scalars(query.where(Asset.ip == host.ip, Asset.mac.is_(None))).first() or session.scalars(
-            query.where(Asset.ip == host.ip).order_by(Asset.last_seen.desc())
-        ).first()
-    return session.scalars(query.where(Asset.ip == host.ip).order_by(Asset.last_seen.desc())).first()
+def match_assets(session: Session, scope_id: int, hosts: list[DiscoveredHost]) -> list[Asset | None]:
+    query = select(Asset).where(Asset.scope_id == scope_id).order_by(Asset.last_seen.desc(), Asset.id.desc())
+    known = list(session.scalars(query))
+    matched: list[Asset | None] = [None] * len(hosts)
+    used: set[int] = set()
+
+    def claim(index: int, accept) -> None:
+        if matched[index] is not None:
+            return
+        asset = next((a for a in known if a.id not in used and accept(a)), None)
+        if asset is not None:
+            matched[index] = asset
+            used.add(asset.id)
+
+    for index, host in enumerate(hosts):
+        if host.mac:
+            claim(index, lambda a: a.mac == host.mac)
+    present = {h.mac for h in hosts if h.mac}
+    for index, host in enumerate(hosts):
+        claim(index, lambda a: a.ip == host.ip and a.mac not in present)
+    return matched
 
 
 def save_discovery(session: Session, scan: Scan, hosts: list[DiscoveredHost], seen_at=None) -> list[HostObservation]:
     seen_at = seen_at or utcnow()
     observations = []
-    used: set[int] = set()
-    for host in hosts:
-        asset = find_asset(session, scan.scope_id, host)
-        if asset is None or asset.id in used:
+    for host, asset in zip(hosts, match_assets(session, scan.scope_id, hosts)):
+        if asset is None:
             asset = Asset(scope_id=scan.scope_id, ip=host.ip, mac=host.mac, first_seen=seen_at, last_seen=seen_at)
             session.add(asset)
             session.flush()
-        used.add(asset.id)
         asset.ip, asset.last_seen = host.ip, seen_at
         asset.mac = host.mac or asset.mac
         asset.hostname = host.hostname or asset.hostname
@@ -171,53 +179,55 @@ def cve_findings(scan: Scan, observation: HostObservation, intel, coverage: dict
     return findings
 
 
-def snapshot(session: Session, scan: Scan, carry_from: list[Scan]) -> dict:
-    hosts = {}
-    for observation in scan.hosts:
-        source = observation
+def host_state(observation: HostObservation, older: list[HostObservation]) -> dict:
+    scanned, ports = {}, {}
+    for source in (observation, *older):
         if not source.enumerated:
-            for older in carry_from:
-                source = next((h for h in older.hosts if h.asset_id == observation.asset_id and h.enumerated), None) or observation
-                if source.enumerated:
-                    break
-        hosts[observation.asset_id] = {
-            "ip": observation.ip,
-            "mac": observation.mac,
-            "methods": [m for m, r in observation.methods.items() if r.get("responded")],
-            "enumerated": source.enumerated,
-            "scanned": source.scanned_ports,
-            "ports": {(p.protocol, p.port): {"state": p.state, "service": p.service, "product": p.product, "version": p.version} for p in source.ports},
-        }
-    return {"hosts": hosts, "targets": set(scan.targets)}
+            continue
+        for protocol, spec in source.scanned_ports.items():
+            if protocol == "other" or protocol in scanned:
+                continue
+            scanned[protocol] = spec
+            for port in source.ports:
+                if port.protocol == protocol:
+                    ports[(protocol, port.port)] = {"state": port.state, "service": port.service, "product": port.product, "version": port.version}
+    return {
+        "ip": observation.ip,
+        "mac": observation.mac,
+        "methods": [m for m, r in observation.methods.items() if r.get("responded")],
+        "enumerated": bool(scanned),
+        "scanned": scanned,
+        "ports": ports,
+    }
+
+
+def previous_state(older: list[Scan]) -> dict:
+    hosts: dict[int, dict] = {}
+    decided: set[str] = set()
+    for index, scan in enumerate(older):
+        for observation in scan.hosts:
+            if observation.ip in decided or observation.asset_id in hosts:
+                continue
+            history = [h for earlier in older[index + 1 :] for h in earlier.hosts if h.asset_id == observation.asset_id]
+            hosts[observation.asset_id] = host_state(observation, history)
+        decided |= set(scan.targets)
+    return {"hosts": hosts, "targets": decided}
 
 
 def detect_changes(session: Session, scan: Scan) -> list[Event]:
-    older = list(
-        session.scalars(
-            select(Scan).where(Scan.scope_id == scan.scope_id, Scan.status == "completed", Scan.id < scan.id).order_by(Scan.id.desc()).limit(20)
-        )
-    )
+    completed = select(Scan).where(Scan.scope_id == scan.scope_id, Scan.status == "completed", Scan.id < scan.id)
+    older = list(session.scalars(completed.order_by(Scan.id.desc()).limit(20)))
     if not older:
         return []
-    previous = older[0]
     known = set(
         session.scalars(
-            select(HostObservation.asset_id).join(Scan).where(Scan.scope_id == scan.scope_id, Scan.id < scan.id)
+            select(HostObservation.asset_id).join(Scan).where(Scan.scope_id == scan.scope_id, Scan.id < scan.id, Scan.status == "completed")
         )
     )
-    current_view = snapshot(session, scan, [])
-    previous_view = snapshot(session, previous, older[1:])
-    for asset_id, host in previous_view["hosts"].items():
-        current = current_view["hosts"].get(asset_id)
-        if current and current["enumerated"] and not host["enumerated"]:
-            for candidate in older:
-                seen = next((h for h in candidate.hosts if h.asset_id == asset_id and h.enumerated), None)
-                if seen:
-                    previous_view["hosts"][asset_id] = snapshot(session, candidate, [])["hosts"][asset_id]
-                    break
+    current = {"hosts": {h.asset_id: host_state(h, []) for h in scan.hosts}, "targets": set(scan.targets)}
     events = [
-        Event(scope_id=scan.scope_id, scan_id=scan.id, previous_scan_id=previous.id, **item)
-        for item in diff.compare(previous_view, current_view, known)
+        Event(scope_id=scan.scope_id, scan_id=scan.id, previous_scan_id=older[0].id, **item)
+        for item in diff.compare(previous_state(older), current, known)
     ]
     session.add_all(events)
     session.commit()

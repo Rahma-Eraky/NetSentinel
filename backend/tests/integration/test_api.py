@@ -130,3 +130,9 @@ def test_script_findings_are_not_resolved_by_a_profile_without_scripts(api):
 
     anonymous = next(f for f in before["findings"] if f["key"].startswith("ftp-anonymous:"))
     assert rechecked(anonymous, before) and not rechecked(anonymous, after)
+
+
+def test_demo_report_does_not_claim_that_anything_was_probed(api):
+    report = api.get("/api/demo/scans/3/report.json").json()
+    assert report["methodology"][0].startswith("These are generated teaching records")
+    assert not any("probed" in step or "Nmap" in step for step in report["methodology"])
