@@ -18,7 +18,7 @@ The third arm tests the after-the-fact observation from the first experiment. Al
 
 ## Capture
 
-`scripts/run_lab_capture.py 192.168.56.102 --holdout --seed 23 --rounds 2 --gap-seconds 30`, a 12-minute baseline followed by two rounds, about 40 minutes in all. One sensor, one target, VirtualBox adapter trace, restored afterwards. Kali stays off.
+`scripts/run_lab_capture.py 192.168.56.102 --folder data/lab-holdout --holdout --seed 23 --rounds 2 --gap-seconds 30`, a 12-minute baseline followed by two rounds, about 40 minutes in all. One sensor, one target, VirtualBox adapter trace, restored afterwards. Kali stays off.
 
 The baseline is scripted as before. Each test round contains, in random order with normal traffic between:
 
