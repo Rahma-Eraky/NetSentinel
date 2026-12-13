@@ -23,7 +23,7 @@ export function ReportsView({ space, scans, detail }: { space: Space; scans: Sca
   };
 
   return (
-    <div className="h-full overflow-auto">
+    <div tabIndex={0} className="h-full overflow-auto">
       <div className="max-w-3xl space-y-5 p-4">
         <h1>Report for scan {scan.id}</h1>
         <p>

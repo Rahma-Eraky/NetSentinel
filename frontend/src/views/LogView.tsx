@@ -9,7 +9,7 @@ export function LogView({ space }: { space: Space }) {
   const log = useResource<AuditEntry[]>(`/${space}/audit`);
   const [error, setError] = useState("");
   return (
-    <div className="h-full overflow-auto">
+    <div tabIndex={0} className="h-full overflow-auto">
       <div className="flex items-center gap-3 border-b border-contour px-4 py-2">
         <h1>Activity log</h1>
         <button className="btn ml-auto" onClick={() => api.download(`/${space}/audit.md`, "activity-log.md").catch((e: Error) => setError(e.message))}>

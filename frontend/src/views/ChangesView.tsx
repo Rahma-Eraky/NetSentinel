@@ -26,7 +26,7 @@ export function ChangesView({ space, events, scans, onChanged, onInvestigate }: 
   if (!events.length) return <Empty title="No changes yet">Changes appear after a second completed scan of the same scope.</Empty>;
 
   return (
-    <div className="h-full overflow-auto">
+    <div tabIndex={0} className="h-full overflow-auto">
       <div className="flex flex-wrap items-center gap-3 border-b border-contour px-4 py-2">
         <h1>Changes</h1>
         <span className="muted">{plural(unread, "alert")} not yet reviewed</span>
@@ -47,7 +47,7 @@ export function ChangesView({ space, events, scans, onChanged, onInvestigate }: 
                 {items.map((event) => (
                   <li key={event.id} className={`flex flex-wrap items-start gap-3 py-2 ${event.acknowledged ? "opacity-60" : ""}`}>
                     <span className={`w-14 shrink-0 border px-1 text-center text-xs font-semibold ${event.level === "alert" ? "border-high text-high" : event.level === "notice" ? "border-medium text-medium" : "border-contour text-pencil"}`}>{LEVELS[event.level]}</span>
-                    <details className="min-w-0 flex-1">
+                    <details className="min-w-0 flex-1 basis-60">
                       <summary className="cursor-pointer">{event.title}</summary>
                       <dl className="mt-2 grid grid-cols-[10rem_1fr] gap-x-2 text-sm">
                         {Object.entries(event.detail).map(([k, v]) => (

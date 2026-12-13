@@ -29,7 +29,7 @@ export function Timeline({ scans, selected, onSelect, onCompare }: Props) {
         ))}
       </ol>
       {index > 0 && (
-        <button className="btn self-center" onClick={() => onCompare(ordered[index - 1].id, ordered[index].id)}>
+        <button className="btn self-center max-sm:hidden" onClick={() => onCompare(ordered[index - 1].id, ordered[index].id)}>
           Compare with previous
         </button>
       )}

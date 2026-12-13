@@ -6,7 +6,7 @@ Selection data: rounds 1 and 2. Validation data: round 3. Rule fixed before runn
 
 **Chosen: E as A, maintenance windows left out.**
 
-Candidates E and F were added after A to D had been run on both parts, when inspection showed that six baseline windows holding only DHCP and ARP upkeep accounted for the loss of recall in A. Round 3 had therefore already been looked at, and is not an independent validation of E or F. Only a fresh capture can test them.
+Candidates E and F were added after A to D had been run on both parts, after inspection showed that the forest threshold was set by rare, very small windows, four of which in the baseline held only DHCP or ARP upkeep. Removing them recovered part of the recall A lost, with much wider variation between seeds. Round 3 had therefore already been looked at, and is not an independent validation of E or F. Only a fresh capture can test them.
 
 ## Selection data
 

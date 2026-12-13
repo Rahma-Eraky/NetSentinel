@@ -97,7 +97,7 @@ export function FindingsView({ detail, selected, onSelect, onDevice }: Props) {
   const gaps = [...detail.coverage.failed, ...detail.coverage.unmatched];
 
   return (
-    <div className="grid h-full min-h-0 grid-rows-2 lg:grid-cols-[minmax(24rem,45%)_1fr] lg:grid-rows-1">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-2 lg:grid-cols-[minmax(24rem,45%)_1fr] lg:grid-rows-1">
       <section aria-label="Findings list" className="flex min-h-0 flex-col border-b border-contour lg:border-b-0 lg:border-r">
         <div className="flex flex-wrap items-center gap-2 border-b border-contour px-3 py-2">
           <h1>{plural(shown.length, "finding")}</h1>
@@ -111,7 +111,7 @@ export function FindingsView({ detail, selected, onSelect, onDevice }: Props) {
             {Object.entries(GRADE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div tabIndex={0} className="min-h-0 flex-1 overflow-auto">
           {!detail.coverage.enabled && <div className="p-3"><Notice tone="warning">CVE lookup was off for this scan. Only rule checks are listed.</Notice></div>}
           <table className="data-table">
             <thead><tr><th>Priority</th><th>Finding</th><th>Where</th><th>Grade</th></tr></thead>
@@ -119,7 +119,7 @@ export function FindingsView({ detail, selected, onSelect, onDevice }: Props) {
               {shown.map((f) => (
                 <tr key={f.id} data-selectable aria-selected={f.id === active?.id} onClick={() => onSelect(f.id)}>
                   <td><LevelMark level={priorityBand(f.score)} score={f.score} label={false} /></td>
-                  <td><button className="text-left">{f.title}</button>{f.kev && <span className="block text-xs text-critical">CISA KEV</span>}</td>
+                  <td><button className="text-left">{f.title}</button>{f.kev && <span className="mt-1 block w-fit border-l-2 border-critical pl-1.5 text-xs">CISA KEV</span>}</td>
                   <td className="ident whitespace-nowrap">{f.ip}{f.port ? `:${f.port}` : ""}</td>
                   <td><GradeMark grade={f.grade} /></td>
                 </tr>
@@ -139,7 +139,7 @@ export function FindingsView({ detail, selected, onSelect, onDevice }: Props) {
           )}
         </div>
       </section>
-      <div className="min-h-0 overflow-auto">{active ? <Investigation finding={active} onDevice={onDevice} /> : <Empty title="Nothing selected">Choose a finding to see its evidence.</Empty>}</div>
+      <div tabIndex={0} className="min-h-0 overflow-auto">{active ? <Investigation finding={active} onDevice={onDevice} /> : <Empty title="Nothing selected">Choose a finding to see its evidence.</Empty>}</div>
     </div>
   );
 }

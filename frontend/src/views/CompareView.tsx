@@ -31,7 +31,9 @@ function Findings({ title, hint, items }: { title: string; hint: string; items: 
 
 export function CompareView({ space, scans, pair, onPair }: Props) {
   const done = scans.filter((s) => s.status === "completed").sort((a, b) => a.id - b.id);
-  const chosen: [number, number] | null = pair ?? (done.length > 1 ? [done[0].id, done[done.length - 1].id] : null);
+  const examined = done.filter((s) => s.profile !== "discovery");
+  const usual = examined.length > 1 ? examined : done;
+  const chosen: [number, number] | null = pair ?? (usual.length > 1 ? [usual[0].id, usual[usual.length - 1].id] : null);
   const valid = chosen && chosen[0] < chosen[1];
   const result = useResource<Comparison>(valid ? `/${space}/compare?before=${chosen[0]}&after=${chosen[1]}` : null);
 
@@ -41,7 +43,7 @@ export function CompareView({ space, scans, pair, onPair }: Props) {
     <label className="flex items-center gap-2 text-sm">
       {label}
       <select className="field w-auto" value={chosen[index]} onChange={(e) => onPair(index === 0 ? [Number(e.target.value), chosen[1]] : [chosen[0], Number(e.target.value)])}>
-        {done.map((s) => <option key={s.id} value={s.id}>Scan {s.id}, {when(s.finished_at)}</option>)}
+        {done.map((s) => <option key={s.id} value={s.id}>Scan {s.id}, {s.profile}, {when(s.finished_at)}</option>)}
       </select>
     </label>
   );
@@ -54,7 +56,7 @@ export function CompareView({ space, scans, pair, onPair }: Props) {
   const peak = Math.max(1, ...rows.flatMap((r) => [r.before, r.after]));
 
   return (
-    <div className="h-full overflow-auto">
+    <div tabIndex={0} className="h-full overflow-auto">
       <div className="flex flex-wrap items-center gap-4 border-b border-contour px-4 py-2">
         <h1>Before and after</h1>
         {picker("Before", 0)}
@@ -66,6 +68,11 @@ export function CompareView({ space, scans, pair, onPair }: Props) {
         {result.loading && <Loading what="comparison" />}
         {data && (
           <>
+            {(data.before.exposure.enumerated === 0 || data.after.exposure.enumerated === 0) && (
+              <Notice tone="warning" title="One of these scans examined no ports">
+                Zeros for that scan mean not examined, not absent. Compare two Standard or Full scans to see what changed.
+              </Notice>
+            )}
             <table className="data-table" aria-label="Exposure">
               <thead><tr><th>Exposure</th><th>Before, scan {data.before.id}</th><th>After, scan {data.after.id}</th></tr></thead>
               <tbody>
@@ -76,7 +83,7 @@ export function CompareView({ space, scans, pair, onPair }: Props) {
                       <td key={i}>
                         <span className="flex items-center gap-2">
                           <span className="ident w-8">{value}</span>
-                          <span aria-hidden className={`h-2.5 ${i ? "bg-teal" : "bg-pencil"}`} style={{ width: `${(value / peak) * 12}rem` }} />
+                          <span aria-hidden className={`h-2.5 max-sm:hidden ${i ? "bg-teal" : "bg-pencil"}`} style={{ width: `${(value / peak) * 12}rem` }} />
                         </span>
                       </td>
                     ))}

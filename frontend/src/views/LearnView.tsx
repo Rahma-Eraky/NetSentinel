@@ -15,7 +15,7 @@ const LESSONS: { title: string; body: string; source: string; course: boolean }[
 
 export function LearnView() {
   return (
-    <div className="h-full overflow-auto">
+    <div tabIndex={0} className="h-full overflow-auto">
       <div className="max-w-3xl p-4">
         <h1>Reading the results</h1>
         <p className="muted mt-1">Each note says whether it comes from the course materials or from outside technical documentation.</p>

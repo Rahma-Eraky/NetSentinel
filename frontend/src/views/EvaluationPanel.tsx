@@ -37,7 +37,7 @@ export function EvaluationPanel() {
           against {percent(data.posthoc.sensor_only_baseline.detectors.robust_distance.recall)} for distance from baseline. The application still behaves as measured below.
         </p>
       )}
-      <div className="mt-2 overflow-x-auto">
+      <div tabIndex={0} className="mt-2 overflow-x-auto">
         <table className="data-table">
           <thead><tr><th>Detector</th><th>Precision</th><th>Recall</th><th>F1</th><th>False alarms</th><th>Caught, missed</th><th>False, correct</th></tr></thead>
           <tbody>
@@ -59,7 +59,7 @@ export function EvaluationPanel() {
         </table>
       </div>
       <h3 className="mt-3">Anomalous windows flagged, by activity</h3>
-      <div className="overflow-x-auto">
+      <div tabIndex={0} className="overflow-x-auto">
         <table className="data-table">
           <thead><tr><th>Activity</th><th>Windows</th>{names.map((n) => <th key={n}>{NAMES[n]}</th>)}</tr></thead>
           <tbody>

@@ -36,7 +36,9 @@ Live lab validation against one target is recorded in `docs/validation/2026-12-1
 | API, reports, persistence | Integration | PDF text checked with `pdftotext` |
 | Interface | Component tests and browser tests on demo data | Screenshots reviewed by eye |
 | Capture decoding, rules, detectors | Automated and live | Synthetic captures in tests; one labelled lab capture, `docs/evaluation/` |
-| OpenVAS import | Automated, hand-written XML | No real export yet |
+| OpenVAS import | Automated and live | Hand-written XML in tests; one genuine export, `docs/validation/openvas/` |
+| Accessibility and layout | Automated | axe WCAG 2.1 A and AA rules, sideways scrolling and console errors, demo and empty live workspace, desktop and phone. Automated rules catch only part of accessibility; no screen reader was tried |
+| Parsers | Mutation run | 2,500 damaged inputs each for PCAP, PCAPNG, OpenVAS and Nmap XML: each was read or refused with the parser's own error, none took over 0.02 s. Run once, not part of the suite |
 | Live lab | One target, 2026-12-13 | Discovery, Standard profile, CVE lookup, reports |
 
 ## Live lab validation
@@ -48,5 +50,4 @@ Still required:
 1. A host with ICMP blocked is found by ARP only.
 2. Stopping one service produces exactly one `port_closed` event.
 3. Cancel during a full scan leaves no `nmap` process.
-4. An OpenVAS report exported from a real scan imports correctly.
-5. If the helper is installed: SYN, OS and UDP profiles run and the helper refuses an out-of-scope address.
+4. If the helper is installed: SYN, OS and UDP profiles run and the helper refuses an out-of-scope address.

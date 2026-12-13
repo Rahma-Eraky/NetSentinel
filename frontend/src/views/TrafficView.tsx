@@ -97,7 +97,7 @@ function Anomalies({ capture, others, baseline, onBaseline, result, error, loadi
         <>
           <p role="status">{plural(result.windows.filter((w) => w.flagged).length, "window")} of {result.windows.length} flagged by the model, {flagged.length - result.windows.filter((w) => w.flagged).length} more by a simpler detector only.</p>
           {flagged.length > 0 && (
-            <div className="overflow-x-auto">
+            <div tabIndex={0} className="overflow-x-auto">
               <table className="data-table">
                 <thead><tr><th>Time</th><th>Source</th><th>Flagged by</th><th>Differs from the baseline in</th></tr></thead>
                 <tbody>
@@ -128,7 +128,7 @@ function Anomalies({ capture, others, baseline, onBaseline, result, error, loadi
 function Conversations({ detail }: { detail: CaptureDetail }) {
   const { conversations, conversation_count: total } = detail.summary;
   return (
-    <div className="overflow-x-auto">
+    <div tabIndex={0} className="overflow-x-auto">
       <table className="data-table">
         <thead><tr><th>Client</th><th>Server</th><th>Service</th><th>Packets</th><th>Bytes</th><th>Connections</th></tr></thead>
         <tbody>
@@ -152,7 +152,7 @@ function Conversations({ detail }: { detail: CaptureDetail }) {
 function Hosts({ detail, onDevice }: { detail: CaptureDetail; onDevice: (assetId: number) => void }) {
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <div tabIndex={0} className="overflow-x-auto">
         <table className="data-table">
           <thead><tr><th>Address</th><th>MAC</th><th>Sent</th><th>Received</th><th>In inventory</th></tr></thead>
           <tbody>
@@ -226,7 +226,7 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
   const exportJson = () => api.download(`/${space}/captures/${current.id}`, `netsentinel-traffic-${current.id}.json`).catch((e: Error) => setProblem(e.message));
 
   return (
-    <div className="flex h-full min-h-0 flex-col max-lg:overflow-auto lg:flex-row">
+    <div tabIndex={0} className="flex h-full min-h-0 flex-col max-lg:overflow-auto lg:flex-row">
       <section aria-label="Captures" className="flex max-h-48 shrink-0 flex-col border-b border-contour lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-2 border-b border-contour px-3 py-2">
           <h1>Captures</h1>
@@ -238,6 +238,7 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
           )}
         </div>
         {busy && <Loading what={`analysis of ${busy}`} />}
+        {list.loading && <Loading what="captures" />}
         {problem && <Notice tone="error" title="Import failed">{problem}</Notice>}
         <ul className="min-h-0 flex-1 overflow-auto">
           {captures.map((c) => (
@@ -274,14 +275,14 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
             </header>
             {detail.data.summary.truncated && <Notice tone="warning">Only the first {detail.data.summary.packets} packets were analysed.</Notice>}
             <Strip detail={detail.data} windows={anomaly.data?.windows ?? []} />
-            <div role="tablist" aria-label="Capture analysis" className="flex overflow-x-auto border-b border-contour">
+            <div role="tablist" aria-label="Capture analysis" tabIndex={0} className="flex overflow-x-auto border-b border-contour">
               {(Object.keys(TABS) as Tab[]).map((key) => (
                 <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm ${tab === key ? "border-teal text-chalk" : "border-transparent text-pencil hover:text-chalk"}`}>
                   {TABS[key]}
                 </button>
               ))}
             </div>
-            <div role="tabpanel" className="lg:min-h-0 lg:flex-1 lg:overflow-auto">
+            <div role="tabpanel" tabIndex={0} className="lg:min-h-0 lg:flex-1 lg:overflow-auto">
               {tab === "detections" && <Detections detail={detail.data} />}
               {tab === "anomalies" && (
                 <Anomalies capture={detail.data} others={captures.filter((c) => c.id !== current.id)} baseline={baseline} onBaseline={setBaseline} result={anomaly.data} error={anomaly.error?.message} loading={anomaly.loading} />

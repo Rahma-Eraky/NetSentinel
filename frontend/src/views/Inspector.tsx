@@ -71,7 +71,7 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
         ))}
       </div>
 
-      <div role="tabpanel" className="min-h-0 flex-1 overflow-auto p-3 text-sm">
+      <div role="tabpanel" tabIndex={0} className="min-h-0 flex-1 overflow-auto p-3 text-sm">
         {tab === "Evidence" && (
           <>
             <h3>How it was found</h3>

@@ -198,7 +198,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
       </header>
 
       {space === "demo" && (
-        <div className="border-b border-medium bg-medium/10 px-3 py-1.5 text-sm max-sm:max-h-16 max-sm:overflow-auto">
+        <div tabIndex={0} className="border-b border-medium bg-medium/10 px-3 py-1.5 text-sm max-sm:max-h-16 max-sm:overflow-auto">
           <strong className="text-medium">Demonstration data.</strong> Fictional network, no traffic sent.{" "}
           {view === "traffic" ? <span>The two captures are synthetic, built to show each detector.</span> : lesson && <span><span className="font-semibold">{lesson.title}:</span> {lesson.lesson}</span>}
         </div>

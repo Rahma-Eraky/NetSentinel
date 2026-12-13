@@ -26,12 +26,15 @@ Open the printed link. Check that Demo shows a chart, and that Live, Traffic lis
 |---|---|---|
 | 6 | Live, Scan 3, chart and inspector | A real scan of Metasploitable2. 23 ports, identical to a separate Nmap run |
 | 7 | Findings, `CVE` on PostgreSQL | Graded Possible because Nmap could only narrow the version to a range |
+| 7b | Findings, OpenVAS comparison | A genuine Greenbone report agrees on one CVE, the vsftpd backdoor. The tools test different things, and the export was filtered |
 | 8 | Report, raw scanner output | The exact XML and its hash, so the result can be checked |
 | 9 | Scan 5, Changes | The VM was stopped. The device is "not observed", never "removed" |
 | 10 | Traffic, Lab test, Detections | Rules state their threshold: 300 ports, 750 long DNS names, exactly what was sent |
 | 11 | Unusual activity, baseline "Lab baseline", scroll to "How far to trust these detectors" | The model did worse than a simple distance measure. Say why, and name the defect |
 
 Scan numbers are those of the validation run on 2026-12-13.
+
+If you open Compare in Live, it shows scans 2 and 3 with five introduced MySQL findings. The target did not change: NetSentinel's MySQL lookup was fixed between those two scans. Say so.
 
 ## Part C: optional live scan
 

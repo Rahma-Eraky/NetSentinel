@@ -133,7 +133,7 @@ export function ChartView({ space, detail, changes, selected, onSelect, onChange
             <Legend />
           </>
         ) : (
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div tabIndex={0} className="min-h-0 flex-1 overflow-auto">
             {display === "table" ? <HostTable hosts={shown} selected={selected} onSelect={onSelect} /> : <Methods hosts={shown} />}
           </div>
         )}

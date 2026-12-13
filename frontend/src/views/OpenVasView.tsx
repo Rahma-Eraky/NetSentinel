@@ -54,7 +54,7 @@ export function OpenVasView({ space, detail }: { space: Space; detail: ScanDetai
   };
 
   return (
-    <div className="h-full overflow-auto">
+    <div tabIndex={0} className="h-full overflow-auto">
       <div className="flex flex-wrap items-center gap-3 border-b border-contour px-3 py-2">
         {(reports.data?.length ?? 0) > 1 && (
           <select className="field w-auto" aria-label="Imported report" value={report?.id} onChange={(e) => setChosen(Number(e.target.value))}>
@@ -72,6 +72,7 @@ export function OpenVasView({ space, detail }: { space: Space; detail: ScanDetai
         )}
       </div>
       {busy && <Loading what="the report" />}
+      {reports.loading && <Loading what="imported reports" />}
       {problem && <Notice tone="error" title="Import failed">{problem}</Notice>}
       {reports.error && <Notice tone="error" title="Could not load reports">{reports.error.message}</Notice>}
       {reports.data?.length === 0 && !busy && (
@@ -94,14 +95,14 @@ export function OpenVasView({ space, detail }: { space: Space; detail: ScanDetai
                 It holds {report.export.exported} of {report.export.total} results{report.export.min_qod !== null && `, with detection quality ${report.export.min_qod}% or higher`}. A CVE missing from it may have been filtered out, not ruled out.
               </Notice>
             )}
-            <CveList title="CVEs reported by both" note="Two independent methods point the same way." items={report.comparison.both} />
+            <CveList title={report.comparison.both.length === 1 ? "CVE reported by both" : "CVEs reported by both"} note="Two independent methods point the same way." items={report.comparison.both} />
             <CveList title="only in OpenVAS" note="Its tests can see things a version banner does not show." items={report.comparison.openvas_only} />
             <CveList title="only in NetSentinel" note="Version matches that this report does not contain. Verify before acting." items={report.comparison.netsentinel_only} />
             <p className="muted py-2 text-sm">
               {plural(report.comparison.openvas_without_cve, "OpenVAS result")} and {plural(report.comparison.netsentinel_checks, "NetSentinel rule finding")} carry no CVE and are not compared.
             </p>
           </section>
-          <section className="min-w-0 overflow-x-auto">
+          <section tabIndex={0} className="min-w-0 overflow-x-auto">
             <h2>{plural(report.results.length, "OpenVAS result")}</h2>
             <table className="data-table mt-1">
               <thead><tr><th>Severity</th><th>Result</th><th>Where</th><th>Detection quality</th></tr></thead>

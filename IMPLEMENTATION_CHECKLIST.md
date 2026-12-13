@@ -19,7 +19,7 @@
 | 7 | Observed conversations drawn on the chart | no | | |
 | 8 | Isolation Forest, two simpler detectors, explanations | yes | yes | yes, one feature defect open |
 | 8 | Evaluation on labelled lab traffic | yes | yes | done once, `docs/evaluation/` |
-| 8 | OpenVAS XML import and CVE comparison | yes | yes, hand-written XML | **no real export tried** |
+| 8 | OpenVAS XML import and CVE comparison | yes | yes | yes, one genuine export, `docs/validation/openvas/` |
 | 9 | Documentation | yes | | |
 | 9 | Clean setup on a fresh clone, same machine | yes | yes, cached packages | n/a |
 | 9 | Live lab validation | yes | | one target, see `docs/validation/` |

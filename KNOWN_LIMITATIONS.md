@@ -36,6 +36,7 @@
 
 - Change detection looks back at most 20 completed scans.
 - A finding is counted as resolved only if the later scan could have seen it again. Hiding a version banner therefore leaves its CVEs as not rechecked.
+- A comparison does not know which NetSentinel version made each scan. Between live scans 2 and 3 the MySQL version lookup was fixed, so five MySQL findings show as introduced although the target did not change.
 - MAC addresses can be spoofed, so asset identity is not proof of physical identity.
 
 ## Interface
@@ -47,7 +48,9 @@
 ## Traffic analysis and anomaly detection
 
 - Measured once on one lab capture (`docs/evaluation/`). The Isolation Forest caught 19% of anomalous windows, less than either simpler detector. These numbers do not predict performance elsewhere.
-- **Feature defect, not corrected:** a host that sends any request of its own, such as a DHCP renewal, has all its traffic windowed, replies included. This mixes server replies into the baseline. Correcting it needs a new capture to be measured fairly.
+- **Feature defect, not corrected:** a host that sends any request of its own, such as a DHCP renewal, has all its traffic windowed, replies included. This mixes server replies into the baseline. A correction is written but untested (`docs/evaluation/v2/`).
+- The Isolation Forest threshold is the 99th percentile of a small baseline, so a few rare windows can set it. On development data its recall ranged from 0.00 to 0.44 across random seeds with one candidate.
+- A feature that never varies in the baseline is never used by the forest.
 - No detector caught the ping bursts. The slow scan was caught only by the distance detector.
 - The traffic rules report one port scan per source and target, taken from the busiest minute.
 - IPv6 packets are counted but not decoded. Fragments after the first and TCP streams are not reassembled.
@@ -57,7 +60,8 @@
 
 ## Imported reports
 
-- Parsed against the GVM XML layout using a hand-written example. No real OpenVAS export has been tried.
+- Checked against one genuine Greenbone export. Other versions or report formats may differ.
+- A filtered export holds only some results. The interface says so, but cannot show what was left out.
 - Comparison is by host and CVE, so two tools naming different CVEs for one weakness appear as disagreement.
 
 ## Not implemented
