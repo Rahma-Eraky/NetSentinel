@@ -321,4 +321,8 @@ export type Evaluation =
       posthoc: null | {
         sensor_only_baseline: { detectors: Record<"isolation_forest" | "robust_distance", { recall: number }> };
       };
+      holdout: null | Record<
+        "Original" | "Improved (candidate E)",
+        { baseline_windows: number; test_windows: number; normal_windows: number; detectors: Record<"isolation_forest" | "robust_distance" | "fixed_rules", DetectorResult> }
+      >;
     };

@@ -1,0 +1,28 @@
+# Recorded 2026-12-13T17:37:30+02:00 before the holdout capture
+
+## Running VMs
+"Metasploitable2" {5117e5df-f39e-4eb4-b3f3-2f2494a88d8b}
+
+## Metasploitable2
+VMState="running"
+hostonlyadapter1="vboxnet0"
+macaddress1="080027E265A0"
+cableconnected1="on"
+nic1="hostonly"
+nic2="none"
+nic3="none"
+nic4="none"
+
+## Kali
+VMState="poweroff"
+
+## Host-only interface
+vboxnet0         UP             192.168.56.1/24 fe80::800:27ff:fe00:0/64 
+192.168.56.0/24 proto kernel scope link src 192.168.56.1 
+
+## Route to the target
+192.168.56.102 dev vboxnet0 src 192.168.56.1 uid 1000 
+    cache 
+
+## Host IPv4 forwarding
+1

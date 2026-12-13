@@ -23,7 +23,9 @@ def evaluation():
     try:
         later = EVALUATION.with_name("posthoc.json")
         checks = json.loads(later.read_text()) if later.is_file() else None
-        return {"measured": True, **json.loads(EVALUATION.read_text()), "posthoc": checks}
+        second = EVALUATION.parent / "v2" / "holdout.json"
+        holdout = json.loads(second.read_text())["midpoint (primary)"] if second.is_file() else None
+        return {"measured": True, **json.loads(EVALUATION.read_text()), "posthoc": checks, "holdout": holdout}
     except (OSError, ValueError):
         raise HTTPException(500, "The recorded evaluation results could not be read.") from None
 

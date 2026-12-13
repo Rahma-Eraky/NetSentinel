@@ -47,11 +47,12 @@
 
 ## Traffic analysis and anomaly detection
 
-- Measured once on one lab capture (`docs/evaluation/`). The Isolation Forest caught 19% of anomalous windows, less than either simpler detector. These numbers do not predict performance elsewhere.
-- **Feature defect, not corrected:** a host that sends any request of its own, such as a DHCP renewal, has all its traffic windowed, replies included. This mixes server replies into the baseline. A correction is written but untested (`docs/evaluation/v2/`).
-- The Isolation Forest threshold is the 99th percentile of a small baseline, so a few rare windows can set it. On development data its recall ranged from 0.00 to 0.44 across random seeds with one candidate.
+- Measured on two captures from one lab target (`docs/evaluation/`). The Isolation Forest was the weakest of the three detectors both times. These numbers do not predict performance elsewhere.
+- The forest raised no false alarms on the first capture and 9% on the second (3% to 15% by seed), including busy legitimate traffic. Treat its flags as leads.
+- A host that sends any request of its own has all its traffic windowed, replies included. A correction lowered the forest's false alarms but weakened the distance detector, so it was not adopted (`docs/evaluation/v2/ANALYSIS.md`).
+- The forest's threshold is the 99th percentile of a small baseline, so a few rare windows can set it, and results vary by random seed.
 - A feature that never varies in the baseline is never used by the forest.
-- No detector caught the ping bursts. The slow scan was caught only by the distance detector.
+- Slow scans are caught only in part, and only by the distance detector. Ping bursts of 5 per second went almost unnoticed.
 - The traffic rules report one port scan per source and target, taken from the busiest minute.
 - IPv6 packets are counted but not decoded. Fragments after the first and TCP streams are not reassembled.
 - Import is limited to 50 MB and 500,000 packets.
@@ -62,6 +63,7 @@
 
 - Checked against one genuine Greenbone export. Other versions or report formats may differ.
 - A filtered export holds only some results. The interface says so, but cannot show what was left out.
+- NetSentinel and OpenVAS shared 1 CVE on the lab target (110 OpenVAS only, 112 NetSentinel only). The methods differ and the export was filtered; this does not show which is more accurate (`docs/validation/openvas/`).
 - Comparison is by host and CVE, so two tools naming different CVEs for one weakness appear as disagreement.
 
 ## Not implemented

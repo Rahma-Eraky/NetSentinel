@@ -1,0 +1,7 @@
+2026-12-13T15:38:16+00:00 Isolation verified. Original adapter setting: Trace: off (file: none)
+2026-12-13T15:38:16+00:00 Tracing enabled: Trace: on (file: ~/Documents/Delta/Network Visualization and Vulnerability Detection/NetSentinel/data/lab-holdout/raw.pcap)
+2026-12-13T15:38:24+00:00 Target answering again after 8 s
+2026-12-13T16:13:53+00:00 Traffic generator finished with exit code 0
+2026-12-13T16:13:56+00:00 Restored adapter setting: Trace: off (file: none)
+2026-12-13T16:14:04+00:00 Target answering after restore, 8 s
+2026-12-13T16:14:04+00:00 Capture aligned and split: {'markers': 6, 'clock_offset_seconds': 1797176281.607605, 'offset_spread_seconds': 0.0001361370086669922, 'frames': 26884}

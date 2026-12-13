@@ -17,8 +17,8 @@
 | 6 | Demo mode | yes | yes | n/a |
 | 7 | Offline PCAP and pcapng analysis, traffic rules, inventory links | yes | yes | yes, lab capture 2026-12-13 |
 | 7 | Observed conversations drawn on the chart | no | | |
-| 8 | Isolation Forest, two simpler detectors, explanations | yes | yes | yes, one feature defect open |
-| 8 | Evaluation on labelled lab traffic | yes | yes | done once, `docs/evaluation/` |
+| 8 | Isolation Forest, two simpler detectors, explanations | yes | yes | yes, one feature defect open, correction tested and not adopted |
+| 8 | Evaluation on labelled lab traffic | yes | yes | done twice, `docs/evaluation/` |
 | 8 | OpenVAS XML import and CVE comparison | yes | yes | yes, one genuine export, `docs/validation/openvas/` |
 | 9 | Documentation | yes | | |
 | 9 | Clean setup on a fresh clone, same machine | yes | yes, cached packages | n/a |
@@ -27,4 +27,4 @@
 
 Phase status: 1, 2, 3 and 6 meet their criteria; Phase 2 was checked against one live target on 2026-12-13. Phase 4 has been checked live for one kind of change. Phase 5 meets its automated criterion.
 
-Phase 7 meets its criterion except observed edges on the chart. Phase 8 has a measured result, which is weak for the Isolation Forest. Not done: bounded live capture from inside the application.
+Phase 7 meets its criterion except observed edges on the chart. Phase 8 has measured results, which are weak for the Isolation Forest. Not done: bounded live capture from inside the application.

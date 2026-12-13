@@ -6,7 +6,7 @@ Built for the Network Visualization and Vulnerability Detection course. Use it o
 
 ## Current state
 
-Scanning and traffic analysis were checked on 2026-12-13 against one lab target (`docs/validation/`, `docs/evaluation/`). OpenVAS report comparison was checked on one genuine Greenbone export (`docs/validation/openvas/`). `PROJECT_STATUS.md` lists what is verified and what is not.
+Scanning and traffic analysis were checked on 2026-12-13 against one lab target (`docs/validation/`, `docs/evaluation/`). The anomaly detectors were measured twice; the Isolation Forest was the weakest of the three both times. OpenVAS report comparison was checked on one genuine Greenbone export (`docs/validation/openvas/`). `PROJECT_STATUS.md` lists what is verified and what is not.
 
 ## Requirements
 

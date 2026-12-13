@@ -30,7 +30,7 @@ Open the printed link. Check that Demo shows a chart, and that Live, Traffic lis
 | 8 | Report, raw scanner output | The exact XML and its hash, so the result can be checked |
 | 9 | Scan 5, Changes | The VM was stopped. The device is "not observed", never "removed" |
 | 10 | Traffic, Lab test, Detections | Rules state their threshold: 300 ports, 750 long DNS names, exactly what was sent |
-| 11 | Unusual activity, baseline "Lab baseline", scroll to "How far to trust these detectors" | The model did worse than a simple distance measure. Say why, and name the defect |
+| 11 | Unusual activity, baseline "Lab baseline", scroll to "How far to trust these detectors", then "Second capture" | A simple distance measure beat the model twice. A fix that helped the model hurt the distance detector, so it was not adopted |
 
 Scan numbers are those of the validation run on 2026-12-13.
 
@@ -52,6 +52,6 @@ The VM was left in a saved state, so it resumes. Wait for it to answer, then in 
 | Is this just an Nmap wrapper? | Nmap supplies port data. Scope policy, three-method discovery, the certainty model, graded matching, change detection, traffic analysis and risk ranking are NetSentinel's |
 | Why not draw switches? | Nothing observed them |
 | Why can't you confirm a CVE? | Confirming needs exploitation or an authenticated check, and the tool does neither |
-| Does the AI work? | Partly. No false alarms on scripted traffic, but it caught fewer anomalies than the simpler detectors. It is shown beside them for that reason |
-| Why not tune it until it looks better? | The protocol was committed before the capture. Tuning on the test data would make the numbers meaningless |
+| Does the AI work? | Weakly. It caught about a fifth of anomalous windows, and raised 9% false alarms on the second capture. Both simpler detectors did better, so all three are shown |
+| Why not tune it until it looks better? | Each protocol was committed before its capture, and candidates were chosen on older data. Tuning on test data would make the numbers meaningless |
 | Where does it fail? | `KNOWN_LIMITATIONS.md` |

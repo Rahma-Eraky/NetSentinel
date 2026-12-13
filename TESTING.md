@@ -35,7 +35,7 @@ Live lab validation against one target is recorded in `docs/validation/2026-12-1
 | Helper | Automated, unprivileged | Never installed or run as root |
 | API, reports, persistence | Integration | PDF text checked with `pdftotext` |
 | Interface | Component tests and browser tests on demo data | Screenshots reviewed by eye |
-| Capture decoding, rules, detectors | Automated and live | Synthetic captures in tests; one labelled lab capture, `docs/evaluation/` |
+| Capture decoding, rules, detectors | Automated and live | Synthetic captures in tests; two labelled lab captures, `docs/evaluation/` |
 | OpenVAS import | Automated and live | Hand-written XML in tests; one genuine export, `docs/validation/openvas/` |
 | Accessibility and layout | Automated | axe WCAG 2.1 A and AA rules, sideways scrolling and console errors, demo and empty live workspace, desktop and phone. Automated rules catch only part of accessibility; no screen reader was tried |
 | Parsers | Mutation run | 2,500 damaged inputs each for PCAP, PCAPNG, OpenVAS and Nmap XML: each was read or refused with the parser's own error, none took over 0.02 s. Run once, not part of the suite |

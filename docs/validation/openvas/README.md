@@ -21,8 +21,19 @@ See `comparison.txt` and `disagreement.txt`.
 | OpenVAS only | 110 |
 | NetSentinel only | 112 |
 
-The overlap is small because the tools look at different things. OpenVAS tested behaviour and configuration: default and brute-forced logins, TLS settings, web applications such as TWiki and phpMyAdmin, DistCC, Java RMI. NetSentinel does none of that. It matches the version banners of server products against NVD. Of the 110 CVEs it did not report, one appears in the records it fetched (CVE-1999-0678) and was not matched.
+## Why the overlap is so small
 
-The 112 NetSentinel-only CVEs are unconfirmed version matches, 54 of them already graded Possible. Their absence from a filtered report does not show they are wrong, and nothing here shows they are right. Treat them as leads to verify.
+| | OpenVAS, this report | NetSentinel, scan 3 |
+|---|---|---|
+| Method | Runs tests against the services: login attempts with default or weak credentials, TLS settings, web application checks, backdoor checks | Reads service banners with Nmap and matches product and version against NVD; a few non-intrusive rules |
+| Coverage | Includes web applications such as TWiki and phpMyAdmin, DistCC and Java RMI | Server products that announce a product and version |
+| What a CVE means | A test reported it, with a stated detection quality | The announced version falls in an affected range, or might |
+| What this file holds | 73 of 724 results: detection quality 70 or higher | All findings of the scan |
 
-The two scans were a day apart, and OpenVAS scanned more ports.
+Of the 110 CVEs that only OpenVAS reported, one appears among the NVD records NetSentinel fetched (CVE-1999-0678) and was not matched. NetSentinel never looked for the rest: they concern behaviour, configuration or applications that a banner does not reveal.
+
+The 112 CVEs that only NetSentinel reported are version matches, 54 of them already graded Possible. Distributions often fix a flaw without changing the advertised version, so some are likely false. Their absence from a filtered report does not show they are wrong, and nothing here shows they are right.
+
+## What this comparison cannot show
+
+**It does not show that either scanner is more accurate.** That needs a verified list of the flaws actually present on the target, and none was built: no finding from either tool was confirmed by hand or by exploitation. The export is filtered, the scans were a day apart, their port coverage differed and only one target was scanned. The one shared CVE is agreement between two methods on one point, not a score.

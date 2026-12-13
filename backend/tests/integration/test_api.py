@@ -190,6 +190,6 @@ def test_evaluation_is_reported_only_when_it_was_measured(api, monkeypatch, tmp_
     monkeypatch.setattr(traffic, "EVALUATION", tmp_path / "results.json")
     assert api.get("/api/evaluation").json() == {"measured": False}
     (tmp_path / "results.json").write_text('{"seeds": 10}')
-    assert api.get("/api/evaluation").json() == {"measured": True, "seeds": 10, "posthoc": None}
+    assert api.get("/api/evaluation").json() == {"measured": True, "seeds": 10, "posthoc": None, "holdout": None}
     (tmp_path / "results.json").write_text("{")
     assert api.get("/api/evaluation").status_code == 500

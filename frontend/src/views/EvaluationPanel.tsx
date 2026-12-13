@@ -23,11 +23,13 @@ export function EvaluationPanel() {
   const names = Object.keys(NAMES) as Name[];
   const activities = Object.keys(data.detectors.isolation_forest.seed_0.by_kind);
 
+  const second = data.holdout;
+
   return (
     <section aria-labelledby="measured" className="border-t border-contour pt-3">
       <h2 id="measured">How far to trust these detectors</h2>
       <p className="muted max-w-3xl text-sm">
-        Measured once, on a controlled capture from one lab target: {data.baseline_windows} baseline windows, then {data.test_windows} separate labelled windows, {data.test_windows - data.normal_windows} of them anomalous.
+        First capture, controlled traffic to one lab target: {data.baseline_windows} baseline windows, then {data.test_windows} separate labelled windows, {data.test_windows - data.normal_windows} of them anomalous.
         It says nothing about other networks and was not measured on the capture open here.
       </p>
       {data.posthoc && (
@@ -73,7 +75,35 @@ export function EvaluationPanel() {
           </tbody>
         </table>
       </div>
-      <p className="muted mt-2 text-xs">Ranges are across {data.seeds} random seeds. Counts are for seed 0, which the application uses. Method: docs/evaluation/PROTOCOL.md.</p>
+      {second && (
+        <>
+          <h3 className="mt-4">Second capture, with variations not seen before</h3>
+          <p className="muted max-w-3xl text-sm">
+            {second.Original.test_windows} labelled windows, {second.Original.test_windows - second.Original.normal_windows} of them anomalous, including busy but legitimate traffic. A revised feature
+            design, fixed before the capture, was compared with the one the application uses.
+          </p>
+          <div tabIndex={0} className="mt-2 overflow-x-auto">
+            <table className="data-table" aria-label="Second capture">
+              <thead><tr><th>Detector</th><th>F1, in use</th><th>False alarms, in use</th><th>F1, revised</th><th>False alarms, revised</th></tr></thead>
+              <tbody>
+                {names.map((name) => (
+                  <tr key={name}>
+                    <th scope="row">{NAMES[name]}</th>
+                    {[second.Original, second["Improved (candidate E)"]].flatMap((arm, i) => [
+                      <td key={`f${i}`}><Value spread={arm.detectors[name].f1} /></td>,
+                      <td key={`a${i}`}><Value spread={arm.detectors[name].false_positive_rate} /></td>,
+                    ])}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 max-w-3xl text-sm">
+            The revision gave the Isolation Forest fewer false alarms and made the distance detector weaker, so the application keeps the original design. The forest ranked last in both.
+          </p>
+        </>
+      )}
+      <p className="muted mt-2 text-xs">Ranges are across {data.seeds} random seeds. Counts are for seed 0, which the application uses. Method: docs/evaluation/PROTOCOL.md and docs/evaluation/v2/PROTOCOL.md.</p>
     </section>
   );
 }
