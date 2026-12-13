@@ -187,3 +187,101 @@ export interface Preflight {
   ready: boolean;
   checks: { name: string; passed: boolean; detail: string }[];
 }
+
+export interface CaptureBrief {
+  id: number;
+  name: string;
+  sha256: string;
+  size: number;
+  synthetic: boolean;
+  uploaded_at: string;
+  packets: number;
+  duration: number;
+  start: string;
+  detections: number;
+  windows: number;
+}
+
+export interface Detection {
+  kind: string;
+  level: "alert" | "warning";
+  title: string;
+  source: string;
+  target: string | null;
+  from: string | null;
+  to: string | null;
+  rule: string;
+  evidence: string;
+  caveat: string;
+}
+
+export interface Conversation {
+  client: string;
+  server: string;
+  protocol: string;
+  port: number | null;
+  packets: number;
+  bytes: number;
+  syn: number;
+  accepted: number;
+  refused: number;
+}
+
+export interface Endpoint {
+  ip: string;
+  mac: string | null;
+  sent: number;
+  received: number;
+  bytes_sent: number;
+  inventory: { asset_id: number; label: string | null; mac: string | null } | null;
+}
+
+export interface CaptureDetail extends Omit<CaptureBrief, "detections" | "windows"> {
+  summary: {
+    packets: number;
+    bytes: number;
+    duration: number;
+    truncated: boolean;
+    protocols: Record<string, number>;
+    timeline: { start: number; bin_seconds: number; packets: number[] };
+    endpoints: Endpoint[];
+    conversation_count: number;
+    conversations: Conversation[];
+    dns_names: { name: string; count: number }[];
+    detections: Detection[];
+  };
+}
+
+export interface ActivityWindow {
+  source: string;
+  start: number;
+  score: number;
+  flagged: boolean;
+  also: ("robust_distance" | "fixed_rules")[];
+  differences: { feature: string; value: number; usual: number }[];
+}
+
+export interface AnomalyResult {
+  baseline: CaptureBrief;
+  baseline_windows: number;
+  baseline_detections: number;
+  window_seconds: number;
+  rule_limits: Record<string, number>;
+  windows: ActivityWindow[];
+}
+
+export interface ImportedReport {
+  id: number;
+  name: string;
+  sha256: string;
+  imported_at: string;
+  ignored: number;
+  results: { host: string; port: number | null; protocol: string | null; name: string; threat: string; severity: number | null; qod: number | null; cves: string[]; description: string; solution: string }[];
+  comparison: {
+    both: { host: string; cve: string; grade: Grade }[];
+    openvas_only: { host: string; cve: string }[];
+    netsentinel_only: { host: string; cve: string; grade: Grade }[];
+    openvas_without_cve: number;
+    netsentinel_checks: number;
+  };
+}

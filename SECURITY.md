@@ -33,6 +33,10 @@ Residual risk: any process running as your user can ask it to SYN or UDP scan ho
 
 It has been unit tested but never installed or run with privileges.
 
+## Imported files
+
+Captures and reports are untrusted input. Uploads have their own size limits, require a declared length and are accepted only into the live workspace. XML is read with defusedxml, so entity and DTD tricks are refused. Capture payloads are not stored. Importing sends nothing to the network.
+
 ## Data sent outside
 
 Only CPE product and version strings, to `services.nvd.nist.gov`, and only when version lookup is ticked. Reverse name lookups for discovered addresses go to your system resolver.

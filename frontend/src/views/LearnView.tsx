@@ -9,6 +9,8 @@ const LESSONS: { title: string; body: string; source: string; course: boolean }[
   { title: "CPE names and NVD coverage", body: "CVEs are matched to software through CPE names. Since April 2026 NIST enriches only prioritised CVEs, so some have no product data and cannot be matched.", source: "NIST NVD documentation", course: false },
   { title: "Severity is not priority", body: "CVSS describes how bad a flaw can be in general. The priority score also weighs how strong the evidence is, whether CISA lists active exploitation and how much the device matters to you.", source: "FIRST CVSS specification and NetSentinel's own rubric", course: false },
   { title: "Reduce the attack surface", body: "Every service that does not need to be reachable is one a scanner should never see. Close it, rescan and compare to show the change.", source: "Lectures 2 and 4", course: true },
+  { title: "A rule you can read, a model you must measure", body: "A port scan rule says exactly what it counts. A model only says a window looks unlike the baseline, so it is judged on labelled traffic against simpler detectors.", source: "scikit-learn Isolation Forest documentation", course: false },
+  { title: "Two tools, two kinds of evidence", body: "OpenVAS tests behaviour, version matching reads banners. Where they agree the case is stronger; where they differ, look before acting.", source: "Course outline: OpenVAS and Nessus", course: true },
 ];
 
 export function LearnView() {

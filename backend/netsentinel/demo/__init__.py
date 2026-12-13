@@ -7,7 +7,8 @@ from sqlalchemy import select
 from ..db import Database
 from ..engine import DiscoveredHost, check_findings, cve_findings, detect_changes, save_discovery, save_enumeration
 from ..intel.nvd import RecordedIntel
-from ..models import Scan, Scope
+from ..models import Capture, Scan, Scope
+from ..traffic import service, synthetic
 from ..scanning.parser import ParsedHost, ParsedPort
 from .scenarios import CIDR, SCANNED, SCENARIOS, SENSOR
 
@@ -35,7 +36,17 @@ def build_methods(mac: str, seen: tuple[str, ...], first_port: int) -> dict:
     }
 
 
+def seed_captures(database: Database) -> None:
+    with database.session() as session:
+        if session.scalars(select(Capture)).first():
+            return
+        session.add(service.build("Synthetic baseline, normal activity", synthetic.baseline(), synthetic=True))
+        session.add(service.build("Synthetic incident", synthetic.incident(), synthetic=True))
+        session.commit()
+
+
 def seed(database: Database) -> None:
+    seed_captures(database)
     with database.session() as session:
         if session.scalars(select(Scope)).first():
             return

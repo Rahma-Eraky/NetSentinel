@@ -138,3 +138,34 @@ test("the phone layout starts with the table and keeps every view reachable", as
   await expect(view(page, "Learn")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("demo captures show rule detections and explain unusual activity", async ({ page }) => {
+  await openDemo(page);
+  await view(page, "Traffic").click();
+  await expect(page.getByRole("heading", { name: /tried 200 ports/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Unusual activity" }).click();
+  await expect(page.getByRole("status")).toContainText("flagged by the model");
+  await expect(page.getByRole("cell", { name: /destination ports 200/ })).toBeVisible();
+});
+
+test("a capture can be imported into the live workspace and junk is refused", async ({ page }) => {
+  await page.goto(`/#token=${token()}`);
+  await view(page, "Traffic").click();
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles({ name: "junk.pcap", mimeType: "application/octet-stream", buffer: Buffer.from("not a capture at all") });
+  await expect(page.getByRole("alert")).toContainText("not a readable");
+  const header = Buffer.from("d4c3b2a1020004000000000000000000ffff000001000000", "hex");
+  const frame = Buffer.concat([Buffer.alloc(12, 2), Buffer.from("86dd", "hex"), Buffer.alloc(40)]);
+  const record = Buffer.alloc(16);
+  record.writeUInt32LE(frame.length, 8);
+  record.writeUInt32LE(frame.length, 12);
+  await input.setInputFiles({ name: "small.pcap", mimeType: "application/octet-stream", buffer: Buffer.concat([header, record, frame]) });
+  await expect(page.getByRole("heading", { name: "small.pcap" })).toBeVisible();
+});
+
+test("the demo does not invent an OpenVAS report", async ({ page }) => {
+  await openDemo(page);
+  await view(page, "Findings").click();
+  await page.getByRole("tab", { name: "OpenVAS comparison" }).click();
+  await expect(page.getByRole("heading", { name: "No imported reports in the demo" })).toBeVisible();
+});

@@ -43,6 +43,20 @@
 - Beyond roughly 40 devices the ring becomes large. Use search, filters or the table.
 - The JavaScript bundle is about 730 KB and the monospace fonts about 2 MB, acceptable for a local application.
 
+## Traffic analysis and anomaly detection
+
+- Tested on synthetic captures only. There is no measured accuracy on real traffic yet.
+- IPv6 packets are counted but not decoded further. Fragments after the first are not reassembled. TCP streams are not reassembled, so a login command split across segments is missed.
+- Import is limited to 50 MB and 500,000 packets.
+- An Isolation Forest cannot react to a feature that never varied in the baseline, and on a small baseline its results change with the random seed. The application uses seed 0.
+- Activity present in the baseline is learned as normal.
+- Conversations seen in captures are not drawn on the chart.
+
+## Imported reports
+
+- Parsed against the GVM XML layout using a hand-written example. No real OpenVAS export has been tried.
+- Comparison is by host and CVE, so two tools naming different CVEs for one weakness appear as disagreement.
+
 ## Not implemented
 
-Traffic and PCAP analysis, anomaly detection, OpenVAS report import, live capture.
+Live capture from inside the application.

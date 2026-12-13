@@ -20,7 +20,8 @@ React interface  --HTTP, loopback only, session token-->  FastAPI
 | Policy | `scope/`, `security.py` | What may be scanned and who may ask |
 | Scanning | `scanning/`, `privileged/` | Probes, Nmap, XML parsing |
 | Analysis | `analysis/` | Matching, checks, risk, change detection, roles |
-| Intelligence | `intel/` | CPE handling, NVD client |
+| Intelligence | `intel/` | CPE handling, NVD client, OpenVAS report parsing |
+| Traffic | `traffic/` | Capture decoding, rules, window features, anomaly detectors, evaluation, synthetic captures |
 | Persistence | `db.py`, `models.py` | SQLAlchemy and SQLite |
 | Reporting | `reporting/` | One report model, JSON and PDF output |
 | Orchestration | `engine.py`, `jobs.py`, `views.py` | Scan pipeline, one job at a time, read models |
@@ -42,6 +43,18 @@ Only completed scans are shown, compared or reported.
 
 Demo mode uses its own database file. Its records are generated from `demo/scenarios.py` and passed through the same analysis code, using NVD records fetched once and stored in `demo/nvd_recorded.json` (trimmed to the highest scoring applicable CVEs per product).
 
+## Traffic analysis
+
+An uploaded capture is decoded in memory. Scapy frames the records; headers are read by NetSentinel. Only metadata is stored: addresses, ports, flags, counts, DNS question names and the fact that a clear-text login command appeared. Packets and payloads are discarded.
+
+Rules (port scan, host sweep, ARP conflict, long DNS labels, clear-text logins) are deterministic and state their threshold.
+
+For anomaly detection, traffic from each initiating host is cut into five-second windows with ten features. An Isolation Forest is fitted on the windows of a baseline capture and its threshold is the 99th percentile of the baseline scores. Two simpler detectors run beside it so the model can be judged against something: the largest robust distance from the baseline median, and fixed limits. The explanation shown is the features furthest from the baseline median. It describes the window, not the inside of the forest.
+
+## Imported reports
+
+OpenVAS results are stored apart from findings, restricted to hosts inside the scope, and compared by host and CVE. They never change a score or a change alert.
+
 ## Interface
 
 The chart encodes certainty: solid spokes for reachability observed by the sensor, a dashed ring for the inferred shared segment, hatching for devices that were not enumerated or not observed. No link between two other hosts is ever drawn. In the default arrangement devices are spaced evenly, clockwise by address. The table view carries the same information for keyboard and screen reader use.
@@ -52,4 +65,4 @@ The chart encodes certainty: solid spokes for reachability observed by the senso
 |---|---|
 | Progress by one-second polling, not server-sent events | Browser event streams cannot send the token header, and polling is enough for one job |
 | Browser tests live in `frontend/e2e` | Node resolves their dependencies from the frontend package |
-| Scapy not yet added | It is only needed for capture analysis |
+| No live capture inside the application | Capturing needs privileges. Import a file taken with tcpdump or Wireshark |

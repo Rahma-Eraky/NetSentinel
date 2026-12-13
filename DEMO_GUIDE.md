@@ -11,11 +11,13 @@ About eight minutes. Steps 1 to 6 use demo data and send nothing.
 | 5 | Findings, `vsftpd` | Severity is CVSS. Priority also weighs evidence. Version match is not proof |
 | 6 | Scan 2, then Changes, then Compare 1 against 3 | New device, opened port, reduced exposure. Apache CVEs are not rechecked because hiding a version fixes nothing |
 | 7 | Report, download PDF | Scope, method, evidence, limitations |
-| 8 | Log | Every refusal and export is recorded |
+| 8 | Traffic, Synthetic incident | Say first that the capture is synthetic. Rules state their threshold. Only headers and counts are kept |
+| 9 | Traffic, Unusual activity | The model learned from the baseline. Point out the address sweep it misses and the simpler detector catches |
+| 10 | Log | Every refusal and export is recorded |
 
 ## Optional live part
 
-Only after the lab validation in `TESTING.md` has passed. Scan the lab, stop Apache on the target (`sudo systemctl stop apache2`), scan again, show the single change, then start it again.
+Scan the lab, stop Apache on the target (`sudo systemctl stop apache2`), scan again, show the single change, then start it again.
 
 ## Questions to expect
 

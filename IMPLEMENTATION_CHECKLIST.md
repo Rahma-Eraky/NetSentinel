@@ -15,8 +15,11 @@
 | 5 | Priority score and remediation | yes | yes | n/a |
 | 6 | PDF and JSON reports | yes | yes | no |
 | 6 | Demo mode | yes | yes | n/a |
-| 7 | Traffic and PCAP analysis | no | | |
-| 8 | Anomaly detection study | no | | |
+| 7 | Offline PCAP and pcapng analysis, traffic rules, inventory links | yes | yes, synthetic captures | **no** |
+| 7 | Observed conversations drawn on the chart | no | | |
+| 8 | Isolation Forest, two simpler detectors, explanations | yes | yes, synthetic captures | **no** |
+| 8 | Evaluation on labelled lab traffic | scripts written | dry run only | **no** |
+| 8 | OpenVAS XML import and CVE comparison | yes | yes, hand-written XML | **no real export tried** |
 | 9 | Documentation | yes | | |
 | 9 | Clean setup on a fresh clone, same machine | yes | yes, cached packages | n/a |
 | 9 | Live lab validation | yes | | one target, see `docs/validation/` |
@@ -24,4 +27,4 @@
 
 Phase status: 1, 2, 3 and 6 meet their criteria; Phase 2 was checked against one live target on 2026-12-13. Phase 4 still needs two real network states compared in the lab. Phase 5 meets its automated criterion.
 
-Not yet done from the advanced list: OpenVAS XML import, bounded live capture.
+Phases 7 and 8 do not meet their criteria until they have been run on real captured traffic. Not done: bounded live capture from inside the application.

@@ -2,7 +2,9 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from . import demo, security
+from .api.imports import router as import_router
 from .api.routes import router
+from .api.traffic import router as traffic_router
 from .config import ROOT, Settings
 from .db import Database
 from .engine import Engine
@@ -25,6 +27,8 @@ def create_app(settings: Settings | None = None, engine_factory=None) -> FastAPI
     app.state.jobs = JobManager(databases["live"], engine)
     security.install(app, settings)
     app.include_router(router)
+    app.include_router(traffic_router)
+    app.include_router(import_router)
     dist = ROOT / "frontend" / "dist"
     if dist.is_dir():
         app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")

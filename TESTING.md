@@ -10,9 +10,9 @@ cd frontend && npm run build && npm run e2e
 
 | Suite | Count | Result |
 |---|---|---|
-| Backend, pytest | 153 | pass |
-| Frontend, Vitest | 12 | pass |
-| Browser, Playwright in system Chrome | 11 | pass |
+| Backend, pytest | 181 | pass |
+| Frontend, Vitest | 13 | pass |
+| Browser, Playwright in system Chrome | 14 | pass |
 
 All three suites also passed on a fresh clone, with dependencies installed from local caches.
 
@@ -35,6 +35,8 @@ Live lab validation against one target is recorded in `docs/validation/2026-12-1
 | Helper | Automated, unprivileged | Never installed or run as root |
 | API, reports, persistence | Integration | PDF text checked with `pdftotext` |
 | Interface | Component tests and browser tests on demo data | Screenshots reviewed by eye |
+| Capture decoding, rules, detectors | Automated, synthetic captures | No real capture yet |
+| OpenVAS import | Automated, hand-written XML | No real export yet |
 | Live lab | One target, 2026-12-13 | Discovery, Standard profile, CVE lookup, reports |
 
 ## Live lab validation

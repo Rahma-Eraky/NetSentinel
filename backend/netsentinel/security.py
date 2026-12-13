@@ -1,4 +1,5 @@
 import hmac
+import re
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -14,6 +15,9 @@ HEADERS = {
     "Cross-Origin-Resource-Policy": "same-origin",
 }
 MAX_BODY_BYTES = 64 * 1024
+MAX_CAPTURE_BYTES = 50 * 1024 * 1024
+MAX_REPORT_BYTES = 20 * 1024 * 1024
+UPLOADS = ((re.compile(r"/api/live/captures"), MAX_CAPTURE_BYTES), (re.compile(r"/api/live/scopes/\d+/openvas"), MAX_REPORT_BYTES))
 
 
 def allowed_hosts(settings: Settings) -> set[str]:
@@ -23,6 +27,10 @@ def allowed_hosts(settings: Settings) -> set[str]:
 def allowed_origins(settings: Settings) -> set[str]:
     origins = {f"http://{host}" for host in allowed_hosts(settings)}
     return origins | {"http://127.0.0.1:5173", "http://localhost:5173"}
+
+
+def body_limit(path: str) -> int:
+    return next((limit for pattern, limit in UPLOADS if pattern.fullmatch(path)), MAX_BODY_BYTES)
 
 
 def reject(status: int, message: str) -> JSONResponse:
@@ -47,7 +55,7 @@ def install(app, settings: Settings) -> None:
                 if origin is not None and origin not in origins:
                     return reject(403, "Request came from another origin.")
                 length = request.headers.get("content-length", "0")
-                if "transfer-encoding" in request.headers or not length.isdigit() or int(length) > MAX_BODY_BYTES:
+                if "transfer-encoding" in request.headers or not length.isdigit() or int(length) > body_limit(request.url.path):
                     return reject(413, "Request body is too large.")
         response = await call_next(request)
         for name, value in HEADERS.items():

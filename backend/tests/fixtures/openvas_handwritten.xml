@@ -1,0 +1,44 @@
+<report id="outer" content_type="text/xml">
+  <report id="inner">
+    <results>
+      <result id="1">
+        <name>vsftpd Compromised Source Packages Backdoor Vulnerability</name>
+        <host>192.168.56.102<asset asset_id="a"/></host>
+        <port>21/tcp</port>
+        <nvt oid="1.3.6.1.4.1.25623.1.0.103185">
+          <name>vsftpd backdoor</name>
+          <tags>cvss_base_vector=AV:N/AC:L/Au:N/C:C/I:C/A:C|summary=vsftpd is prone to a backdoor vulnerability.|solution_type=VendorFix</tags>
+          <solution type="VendorFix">Reinstall from a trusted source.</solution>
+          <refs><ref type="cve" id="CVE-2011-2523"/><ref type="url" id="http://example.invalid"/></refs>
+        </nvt>
+        <threat>High</threat>
+        <severity>9.8</severity>
+        <qod><value>99</value></qod>
+      </result>
+      <result id="2">
+        <name>OS End Of Life Detection</name>
+        <host>192.168.56.102</host>
+        <port>general/tcp</port>
+        <nvt oid="2"><name>EOL</name><cve>NOCVE</cve></nvt>
+        <threat>High</threat>
+        <severity>10.0</severity>
+      </result>
+      <result id="3">
+        <name>Old format result</name>
+        <host>192.168.56.102</host>
+        <port>80/tcp</port>
+        <nvt oid="3"><name>old</name><cve>CVE-2012-1823, CVE-2012-2311</cve></nvt>
+        <threat>High</threat>
+        <severity>not-a-number</severity>
+        <description>Old style.</description>
+      </result>
+      <result id="4">
+        <name>Another network</name>
+        <host>10.9.9.9</host>
+        <port>22/tcp</port>
+        <nvt oid="4"><name>x</name></nvt>
+        <severity>5.0</severity>
+      </result>
+    </results>
+  </report>
+</report>

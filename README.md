@@ -6,7 +6,7 @@ Built for the Network Visualization and Vulnerability Detection course. Use it o
 
 ## Current state
 
-The core platform passes its automated tests and was validated on 2026-12-13 against one live target (`docs/validation/2026-12-13/`). Change detection between two real network states has not been tried in the lab. See `IMPLEMENTATION_CHECKLIST.md` and `KNOWN_LIMITATIONS.md`.
+Scanning was validated on 2026-12-13 against one live target (`docs/validation/2026-12-13/`). Offline traffic analysis, anomaly detection and OpenVAS report comparison pass their automated tests on synthetic and hand-written input and have not yet been run on real captures or exports. See `IMPLEMENTATION_CHECKLIST.md` and `KNOWN_LIMITATIONS.md`.
 
 ## Requirements
 
@@ -47,3 +47,15 @@ ARP, ICMP and TCP connect discovery and `-sV` enumeration need no privileges. SY
 ## Documents
 
 `PROJECT_PLAN.md`, `ARCHITECTURE.md`, `COURSE_ALIGNMENT.md`, `IMPLEMENTATION_CHECKLIST.md`, `SECURITY.md`, `TESTING.md`, `DEMO_GUIDE.md`, `KNOWN_LIMITATIONS.md`
+
+## Traffic analysis and evaluation
+
+Import a pcap or pcapng file in the Traffic view. To measure the anomaly detectors on your own lab, capture on the host-only interface while the generator runs, then score the result:
+
+```bash
+sudo timeout 1800 tcpdump -i vboxnet0 -s 160 -Z "$USER" -w "$PWD/data/lab.pcap" host <target>
+python3 scripts/lab_traffic.py <target> --output data/lab-labels.json
+backend/.venv/bin/python scripts/evaluate_anomaly.py data/lab.pcap data/lab-labels.json --output docs/evaluation
+```
+
+The generator sends ordinary requests and then scans and bursts at that one host. Run it only against a lab machine you are authorised to test.

@@ -40,4 +40,4 @@ Lab 3 treats `nmap -sn` as a ping sweep. On local Ethernet, privileged `nmap -sn
 
 ## Not yet covered
 
-Graph metrics, traffic analysis and AI detection (planned phases 7 and 8), and OpenVAS report import.
+Graph metrics such as centrality. Traffic analysis, anomaly detection and OpenVAS comparison are implemented from the lecture outline and public documentation, because lectures 5 to 10 were not available; check them against those lectures when you have them.

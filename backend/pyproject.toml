@@ -11,6 +11,8 @@ dependencies = [
     "defusedxml",
     "httpx",
     "reportlab",
+    "scapy>=2.8.0",
+    "scikit-learn>=1.10.0",
 ]
 
 [dependency-groups]

@@ -5,7 +5,8 @@ export function when(value: string | null | undefined): string {
 
 export function seconds(value: number | null): string {
   if (value === null) return "";
-  return value < 90 ? `${Math.round(value)} s` : `${Math.floor(value / 60)} min ${Math.round(value % 60)} s`;
+  const whole = Math.round(value);
+  return whole < 90 ? `${whole} s` : `${Math.floor(whole / 60)} min ${whole % 60} s`;
 }
 
 export function plural(count: number, word: string, many = `${word}s`): string {

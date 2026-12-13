@@ -126,6 +126,29 @@ class ScannerOutput(Base):
     content: Mapped[bytes]
 
 
+class Capture(Base):
+    __tablename__ = "captures"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    sha256: Mapped[str]
+    size: Mapped[int]
+    synthetic: Mapped[bool] = mapped_column(default=False)
+    summary: Mapped[dict] = mapped_column(JSON)
+    windows: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class ImportedReport(Base):
+    __tablename__ = "imported_reports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scope_id: Mapped[int] = mapped_column(ForeignKey("scopes.id"), index=True)
+    name: Mapped[str]
+    sha256: Mapped[str]
+    results: Mapped[list] = mapped_column(JSON, default=list)
+    ignored: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
 class Event(Base):
     __tablename__ = "events"
     id: Mapped[int] = mapped_column(primary_key=True)

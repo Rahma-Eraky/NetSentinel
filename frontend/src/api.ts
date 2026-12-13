@@ -22,7 +22,7 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
   try {
     response = await fetch(`/api${path}`, {
       ...init,
-      headers: { "X-NetSentinel-Token": sessionStorage.getItem(KEY) ?? "", ...(init.body ? { "Content-Type": "application/json" } : {}) },
+      headers: { "X-NetSentinel-Token": sessionStorage.getItem(KEY) ?? "", ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
     });
   } catch {
     throw new ApiError("The NetSentinel service is not answering. Check that it is still running.", 0);
@@ -39,6 +39,8 @@ export const api = {
   get: <T>(path: string) => send(path).then((r) => r.json() as Promise<T>),
   post: <T>(path: string, body?: unknown) => send(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }).then((r) => r.json() as Promise<T>),
   patch: <T>(path: string, body: unknown) => send(path, { method: "PATCH", body: JSON.stringify(body) }).then((r) => r.json() as Promise<T>),
+  upload: <T>(path: string, file: File) => send(path, { method: "POST", body: file, headers: { "Content-Type": "application/vnd.tcpdump.pcap" } }).then((r) => r.json() as Promise<T>),
+  remove: <T>(path: string) => send(path, { method: "DELETE" }).then((r) => r.json() as Promise<T>),
   async download(path: string, filename: string) {
     const blob = await (await send(path)).blob();
     const link = document.createElement("a");

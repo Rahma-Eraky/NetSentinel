@@ -141,3 +141,44 @@ def test_demo_report_does_not_claim_that_anything_was_probed(api):
 def test_oversized_and_unsized_bodies_are_refused(api):
     assert api.post("/api/live/scopes", content=b"x" * 70_000, headers={"content-type": "application/json"}).status_code == 413
     assert api.post("/api/live/scopes", content=iter([b"{}"]), headers={"content-type": "application/json"}).status_code == 413
+
+
+def upload(api, name, content, space="live"):
+    return api.post(f"/api/{space}/captures?name={name}", content=content, headers={"content-type": "application/vnd.tcpdump.pcap"})
+
+
+def test_capture_import_analysis_and_anomaly_scoring(api):
+    from netsentinel.traffic import synthetic
+
+    first = upload(api, "normal.pcap", synthetic.baseline())
+    second = upload(api, "incident.pcap", synthetic.incident())
+    assert first.status_code == second.status_code == 201, second.text
+    detail = api.get(f"/api/live/captures/{second.json()['id']}").json()
+    assert detail["summary"]["detections"] and len(detail["sha256"]) == 64
+    scored = api.get(f"/api/live/captures/{second.json()['id']}/anomalies?baseline={first.json()['id']}").json()
+    assert any(w["flagged"] for w in scored["windows"])
+    assert api.get(f"/api/live/captures/{first.json()['id']}/anomalies?baseline={first.json()['id']}").status_code == 422
+    assert api.delete(f"/api/live/captures/{first.json()['id']}").status_code == 200
+    assert [c["name"] for c in api.get("/api/live/captures").json()] == ["incident.pcap"]
+
+
+def test_capture_uploads_are_checked(api):
+    assert upload(api, "junk.pcap", b"junk" * 100).status_code == 422
+    assert upload(api, "..%2F..%2Fetc", b"x").status_code == 422
+    assert upload(api, "a.pcap", b"x", space="demo").status_code == 400
+    assert api.delete("/api/demo/captures/1").status_code == 400
+    assert [c["synthetic"] for c in api.get("/api/demo/captures").json()] == [True, True]
+
+
+def test_openvas_import_is_limited_to_the_scope(api):
+    from tests.conftest import FIXTURES
+
+    scope = api.post("/api/live/scopes", json={"name": "Lab", "cidr": "192.168.56.0/24", "interface": "vboxnet0", "authorization_note": "My own lab."}).json()
+    content = (FIXTURES / "openvas_handwritten.xml").read_bytes()
+    padded = content + b" " * 100_000
+    done = api.post(f"/api/live/scopes/{scope['id']}/openvas?name=export.xml", content=padded, headers={"content-type": "application/xml"})
+    assert done.status_code == 201, done.text
+    assert done.json()["results"] == 3 and done.json()["ignored"] == 1
+    elsewhere = api.post(f"/api/live/scopes/{scope['id']}/openvas?name=other.xml", content=content.replace(b"192.168.56.102", b"10.1.1.1"), headers={"content-type": "application/xml"})
+    assert elsewhere.status_code == 422
+    assert api.post("/api/demo/scopes/1/openvas?name=a.xml", content=content, headers={"content-type": "application/xml"}).status_code == 400

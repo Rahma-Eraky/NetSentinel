@@ -1,4 +1,4 @@
-import { Activity, BookOpen, FileText, GitCompare, History, Radar, ScrollText, ShieldAlert } from "lucide-react";
+import { Activity, AudioWaveform, BookOpen, FileText, GitCompare, History, Radar, ScrollText, ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api, useResource } from "./api";
 import { ScanDialog, ScopeDialog } from "./components/Dialogs";
@@ -10,14 +10,17 @@ import { CompareView } from "./views/CompareView";
 import { FindingsView } from "./views/FindingsView";
 import { LearnView } from "./views/LearnView";
 import { LogView } from "./views/LogView";
+import { OpenVasView } from "./views/OpenVasView";
 import { ReportsView } from "./views/ReportsView";
 import { Timeline } from "./views/Timeline";
+import { TrafficView } from "./views/TrafficView";
 
 const VIEWS = [
   { key: "chart", label: "Chart", icon: Radar },
   { key: "findings", label: "Findings", icon: ShieldAlert },
   { key: "changes", label: "Changes", icon: History },
   { key: "compare", label: "Compare", icon: GitCompare },
+  { key: "traffic", label: "Traffic", icon: AudioWaveform },
   { key: "reports", label: "Report", icon: FileText },
   { key: "log", label: "Log", icon: ScrollText },
   { key: "learn", label: "Learn", icon: BookOpen },
@@ -34,6 +37,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
   const [pair, setPair] = useState<[number, number] | null>(null);
   const [dialog, setDialog] = useState<"scan" | "scope" | null>(null);
   const [problem, setProblem] = useState("");
+  const [source, setSource] = useState<"own" | "openvas">("own");
 
   const status = useResource<Status>(hasToken ? "/status" : null);
   const scopes = useResource<Scope[]>(hasToken ? `/${space}/scopes` : null);
@@ -91,6 +95,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
   const body = () => {
     if (view === "learn") return <LearnView />;
     if (view === "log") return <LogView key={space} space={space} />;
+    if (view === "traffic") return <TrafficView key={space} space={space} onDevice={(a) => openDevice(a)} />;
     const failure = scopes.error ?? scans.error ?? detail.error;
     if (failure) return <div className="p-4"><Notice tone="error" title="Could not load data">{failure.message}</Notice></div>;
     if (scopes.loading) return <Loading what="scopes" />;
@@ -117,7 +122,24 @@ export function App({ hasToken }: { hasToken: boolean }) {
       );
     }
     if (!detail.data) return <Loading what={`scan ${current.id}`} />;
-    if (view === "findings") return <FindingsView detail={detail.data} selected={finding} onSelect={setFinding} onDevice={(a) => openDevice(a)} />;
+    if (view === "findings") {
+      return (
+        <div className="flex min-h-0 flex-col">
+          <div role="tablist" aria-label="Findings source" className="flex border-b border-contour">
+            {([["own", "NetSentinel"], ["openvas", "OpenVAS comparison"]] as const).map(([key, label]) => (
+              <button key={key} role="tab" aria-selected={source === key} onClick={() => setSource(key)} className={`border-b-2 px-4 py-2 text-sm ${source === key ? "border-teal text-chalk" : "border-transparent text-pencil hover:text-chalk"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1">
+            {source === "own"
+              ? <FindingsView detail={detail.data} selected={finding} onSelect={setFinding} onDevice={(a) => openDevice(a)} />
+              : <OpenVasView key={`${space}-${detail.data.scope.id}`} space={space} detail={detail.data} />}
+          </div>
+        </div>
+      );
+    }
     if (view === "reports") return <ReportsView space={space} scans={scans.data ?? []} detail={detail.data} />;
     return (
       <ChartView
@@ -178,7 +200,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
       {space === "demo" && (
         <div className="border-b border-medium bg-medium/10 px-3 py-1.5 text-sm max-sm:max-h-16 max-sm:overflow-auto">
           <strong className="text-medium">Demonstration data.</strong> Fictional network, no traffic sent.{" "}
-          {lesson && <span><span className="font-semibold">{lesson.title}:</span> {lesson.lesson}</span>}
+          {view === "traffic" ? <span>The two captures are synthetic, built to show each detector.</span> : lesson && <span><span className="font-semibold">{lesson.title}:</span> {lesson.lesson}</span>}
         </div>
       )}
       {problem && <Notice tone="error">{problem}</Notice>}
