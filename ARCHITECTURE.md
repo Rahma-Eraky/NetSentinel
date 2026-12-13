@@ -61,13 +61,17 @@ The chart encodes certainty: solid spokes for reachability observed by the senso
 
 | Part | Where |
 |---|---|
-| Colour, type, motion tokens and shared classes | `frontend/src/index.css` |
+| Colour, type and shared classes | `frontend/src/index.css` |
+| Drawer, popover, collapsible section, toast, counters and transitions | `frontend/src/design/motion.tsx` |
+| Page header, figures and tabs | `frontend/src/design/layout.tsx` |
 | Sidebar and scan progress | `frontend/src/components/Shell.tsx` |
-| Page header, metric card, tabs | `frontend/src/design/layout.tsx` |
-| Donut and bar charts, drawn as SVG and HTML without a chart library | `frontend/src/design/charts.tsx` |
+| Topology, drawn as SVG | `frontend/src/graph/Topology.tsx`, positions in `graph/chart.ts` |
+| Scan history menu | `frontend/src/views/ScanHistory.tsx` |
 | Packet timeline | `frontend/src/views/TrafficTimeline.tsx` |
 
-Severity has one colour set everywhere. Violet is used for the statistical detectors only. Motion answers loading, navigation and real scan progress; nothing animates to suggest traffic, and all of it is switched off when the system asks for reduced motion. Counts shown as "not checked" or "none read" mean the scan did not examine ports, which is different from zero.
+Motion uses the Motion library and CSS. The waves around the sensor and the dots on observed links are decoration: every dot moves at the same speed whatever was measured, the legend says so, and a button pauses them. The radar sweep appears only while a scan is running. All of it is off when the system asks for reduced motion.
+
+Severity has one colour set everywhere. Violet is used for the statistical detectors only. Counts shown as "not checked" or "none read" mean the scan did not examine ports, which is different from zero.
 
 ## Decisions that differ from the first plan
 

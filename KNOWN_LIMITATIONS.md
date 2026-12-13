@@ -43,7 +43,9 @@
 
 - The packet timeline uses a logarithmic bar height so quiet periods stay visible. Read exact counts from the tooltip.
 - The anomaly score chart has no threshold line, because the service does not report the threshold.
-- Cards count up when they appear, so a screenshot taken in the first half second can show a smaller number.
+- Figures count up when they appear, so a screenshot taken in the first second can show a smaller number.
+- Above about 60 devices the topology drops node glow and, when zoomed out, labels. Zoom in or use the table.
+- The waves and moving dots on the topology are decoration, not measured traffic.
 
 - The chart shows one broadcast segment. It is not a physical topology.
 - Beyond roughly 40 devices the ring becomes large. Use search, filters or the table.

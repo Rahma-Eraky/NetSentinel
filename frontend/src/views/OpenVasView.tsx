@@ -1,19 +1,18 @@
 import { FileUp, Trash2, Upload } from "lucide-react";
-import { useState } from "react";
+import { motion } from "motion/react";
+import { useState, type ReactNode } from "react";
 import { api, useResource } from "../api";
 import { PageHeader } from "../design/layout";
+import { Collapse, Count, EASE } from "../design/motion";
 import { Empty, GradeMark, Loading, Notice } from "../design/marks";
 import { plural, when } from "../format";
 import type { Grade, ImportedReport, ScanDetail, Space } from "../types";
 
 function CveList({ title, note, items }: { title: string; note: string; items: { host: string; cve: string; grade?: Grade }[] }) {
   return (
-    <details className="rounded-md border border-line bg-deep px-3 py-2">
-      <summary>
-        <span className="ident text-lg">{items.length}</span> <span className="font-semibold">{title}</span>
-        <span className="muted block text-sm">{note}</span>
-      </summary>
-      <ul className="mt-2 max-h-60 space-y-1 overflow-auto">
+    <Collapse className="panel px-4 py-1" title={<span><span className="mr-2 text-2xl font-medium tabular-nums"><Count value={items.length} /></span><span className="text-sm">{title}</span></span>}>
+      <p className="muted text-xs">{note}</p>
+      <ul tabIndex={0} className="mt-2 max-h-60 space-y-1 overflow-auto">
         {items.map((i) => (
           <li key={`${i.host}${i.cve}`} className="flex flex-wrap items-center gap-3">
             <a className="ident text-cyan underline underline-offset-4" href={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(i.cve)}`} target="_blank" rel="noreferrer noopener">{i.cve}</a>
@@ -22,11 +21,11 @@ function CveList({ title, note, items }: { title: string; note: string; items: {
           </li>
         ))}
       </ul>
-    </details>
+    </Collapse>
   );
 }
 
-export function OpenVasView({ space, detail }: { space: Space; detail: ScanDetail }) {
+export function OpenVasView({ space, detail, sources }: { space: Space; detail: ScanDetail; sources?: ReactNode }) {
   const base = `/${space}/scopes/${detail.scope.id}/openvas`;
   const reports = useResource<ImportedReport[]>(`${base}?scan_id=${detail.scan.id}`);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -35,7 +34,12 @@ export function OpenVasView({ space, detail }: { space: Space; detail: ScanDetai
   const report = reports.data?.find((r) => r.id === chosen) ?? reports.data?.[0];
 
   if (space === "demo") {
-    return <Empty title="No imported reports in the demo" icon={FileUp}>A report has to come from a real OpenVAS scan. Import one in the live workspace.</Empty>;
+    return (
+      <div>
+        <PageHeader title="OpenVAS comparison">{sources}</PageHeader>
+        <Empty title="No imported reports in the demo" icon={FileUp}>A report has to come from a real OpenVAS scan. Import one in the live workspace.</Empty>
+      </div>
+    );
   }
 
   const importFile = async (file: File | undefined) => {
@@ -64,8 +68,9 @@ export function OpenVasView({ space, detail }: { space: Space; detail: ScanDetai
   const total = overlap.reduce((sum, o) => sum + o.value, 0);
 
   return (
-    <div tabIndex={0} className="h-full overflow-auto">
-      <PageHeader title="OpenVAS comparison" description={`An imported Greenbone report beside the findings of scan ${detail.scan.id}`}>
+    <div>
+      <PageHeader title="OpenVAS comparison" description={`Scan ${detail.scan.id}`}>
+        {sources}
         {(reports.data?.length ?? 0) > 1 && (
           <select className="field w-auto" aria-label="Imported report" value={report?.id} onChange={(e) => setChosen(Number(e.target.value))}>
             {reports.data?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -97,7 +102,7 @@ export function OpenVasView({ space, detail }: { space: Space; detail: ScanDetai
               <h2 className="break-all">Compared with scan {detail.scan.id}</h2>
               <p className="muted text-sm">{report.name}, imported {when(report.imported_at)}.{report.ignored > 0 && ` ${plural(report.ignored, "result")} outside the scope or without an address ignored.`}</p>
               <div className="mt-3 flex h-9 gap-0.5 overflow-hidden rounded-md" role="img" aria-label={`CVE overlap: ${overlap.map((o) => `${o.value} ${o.label}`).join(", ")}`}>
-                {overlap.map((o) => o.value > 0 && <span key={o.key} className="grow-x h-full" style={{ width: `${(o.value / total) * 100}%`, minWidth: "0.5rem", background: o.color }} title={`${o.label}: ${o.value}`} />)}
+                {overlap.map((o) => o.value > 0 && <motion.span key={o.key} className="h-full" style={{ minWidth: "0.5rem", background: o.color }} initial={{ width: 0 }} animate={{ width: `${(o.value / total) * 100}%` }} transition={{ duration: 0.9, ease: EASE }} title={`${o.label}: ${o.value}`} />)}
               </div>
               <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
                 {overlap.map((o) => <li key={o.key} className="flex items-center gap-2"><span aria-hidden className="size-2.5 rounded-sm" style={{ background: o.color }} />{o.label} <span className="ident">{o.value}</span></li>)}

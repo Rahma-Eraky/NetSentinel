@@ -12,7 +12,7 @@ cd frontend && npm run build && npm run e2e
 |---|---|---|
 | Backend, pytest | 187 | pass |
 | Frontend, Vitest | 17 | pass |
-| Browser, Playwright in system Chrome | 22 | pass |
+| Browser, Playwright in system Chrome | 26 | pass |
 
 All three suites also passed on a fresh clone, with dependencies installed from local caches.
 

@@ -1,12 +1,13 @@
-import { ArrowRight, DoorClosed, DoorOpen, GitCompare, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { DoorClosed, DoorOpen, GitCompare, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { useResource } from "../api";
 import { BarGroups } from "../design/charts";
 import { PageHeader } from "../design/layout";
 import { Empty, GradeMark, LEVEL_COLOR, LevelMark, Loading, Notice } from "../design/marks";
-import { useCountUp } from "../design/motion";
+import { Collapse, Count, EASE, Swap } from "../design/motion";
 import { LEVEL_LABEL, plural, priorityBand, when } from "../format";
-import type { Comparison, Finding, Scan, Space } from "../types";
+import type { Comparison, Scan, Space } from "../types";
 
 interface Props {
   space: Space;
@@ -17,58 +18,93 @@ interface Props {
 
 const SHOWN = 25;
 
-function Findings({ title, hint, items, edge }: { title: string; hint: string; items: Finding[]; edge: string }) {
+type Outcome = "resolved" | "introduced" | "persisting" | "unverified";
+const OUTCOMES: { key: Outcome; title: string; hint: string; color: string }[] = [
+  { key: "resolved", title: "Resolved", hint: "Present before, and rechecked and gone after.", color: "#10b981" },
+  { key: "introduced", title: "Newly observed", hint: "Absent before, present after.", color: "#ff7829" },
+  { key: "persisting", title: "Still present", hint: "Found in both scans.", color: "#94a3b8" },
+  { key: "unverified", title: "Not rechecked", hint: "Missing from the later scan only because it did not cover the device, port or lookup. Not counted as fixed.", color: "#eab308" },
+];
+
+function Outcomes({ data }: { data: Comparison }) {
+  const shownOutcomes = OUTCOMES.filter((o) => o.key !== "unverified" || data.unverified.length > 0);
+  const [chosen, setChosen] = useState<Outcome>(() => shownOutcomes.find((o) => data[o.key].length > 0)?.key ?? "resolved");
   const [all, setAll] = useState(false);
+  const active = shownOutcomes.find((o) => o.key === chosen) ?? shownOutcomes[0];
+  const items = data[active.key];
   return (
-    <section className={`panel border-t-4 p-4 ${edge}`}>
-      <h3>{title} <span className="ident">{items.length}</span></h3>
-      <p className="muted text-sm">{hint}</p>
-      {items.length > 0 && (
-        <details className="mt-2" open={items.length <= 8}>
-          <summary className="text-sm font-medium">List them</summary>
-          <ul className="enter mt-2 divide-y divide-line/70 text-sm">
-            {items.slice(0, all ? undefined : SHOWN).map((f) => (
-              <li key={`${f.asset_id}-${f.key}`} className="flex flex-wrap items-center gap-3 py-2">
-                <LevelMark level={priorityBand(f.score)} score={f.score} label={false} />
-                <span className="ident">{f.ip}</span>
-                <span className="min-w-0 flex-1 basis-40">{f.title}</span>
-                <GradeMark grade={f.grade} />
-              </li>
-            ))}
-          </ul>
-          {items.length > SHOWN && <button className="btn mt-2" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${items.length}`}</button>}
-        </details>
-      )}
+    <section className="space-y-3">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        {shownOutcomes.map((o) => (
+          <h2 key={o.key} className="flex">
+            <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }} aria-pressed={active.key === o.key} onClick={() => { setChosen(o.key); setAll(false); }} className={`relative w-full rounded-xl border bg-surface px-4 py-3 text-left transition-colors ${active.key === o.key ? "" : "border-line/70 hover:border-edge"}`} style={active.key === o.key ? { borderColor: o.color, boxShadow: `0 10px 30px -18px ${o.color}` } : undefined}>
+              <span className="muted flex items-center gap-2 text-xs font-medium"><span aria-hidden className="size-2 rounded-full" style={{ background: o.color }} />{o.title}</span>
+              {" "}
+              <span className="block text-3xl font-medium tabular-nums"><Count value={data[o.key].length} /></span>
+            </motion.button>
+          </h2>
+        ))}
+      </div>
+      <Swap id={active.key} className="panel px-4 py-3">
+        <p className="muted text-sm">{active.hint}</p>
+        {items.length === 0 && <p className="muted mt-2 text-sm">None.</p>}
+        <ul className="stagger mt-2 divide-y divide-line/70 text-sm">
+          {items.slice(0, all ? undefined : SHOWN).map((f) => (
+            <li key={`${f.asset_id}-${f.key}`} className="flex flex-wrap items-center gap-3 py-2">
+              <LevelMark level={priorityBand(f.score)} score={f.score} label={false} />
+              <span className="ident muted">{f.ip}</span>
+              <span className="min-w-0 flex-1 basis-48">{f.title}</span>
+              <GradeMark grade={f.grade} />
+            </li>
+          ))}
+        </ul>
+        {items.length > SHOWN && <button className="btn mt-2" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${items.length}`}</button>}
+      </Swap>
     </section>
   );
 }
 
-function Summary({ label, before, after }: { label: string; before: number; after: number }) {
-  const value = useCountUp(after);
-  const delta = after - before;
-  const Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus;
+function Exposure({ data, rows }: { data: Comparison; rows: { label: string; before: number; after: number }[] }) {
   return (
-    <div className="panel lift p-4">
-      <p className="muted text-sm">{label}</p>
-      <p className="mt-1 flex items-baseline gap-2">
-        <span className="muted text-xl tabular-nums">{before}</span>
-        <ArrowRight size={14} aria-hidden className="muted self-center" />
-        <span className="text-3xl font-semibold tabular-nums">{value}</span>
-      </p>
-      <p className={`mt-1 flex items-center gap-1.5 text-sm ${delta > 0 ? "text-high" : delta < 0 ? "text-cyan" : "text-muted"}`}>
-        <Icon size={15} aria-hidden />
-        {delta === 0 ? "no difference" : `${Math.abs(delta)} ${delta > 0 ? "more" : "fewer"}`}
-      </p>
-    </div>
+    <section className="panel overflow-hidden">
+      <div tabIndex={0} className="overflow-x-auto">
+        <table className="data-table" aria-label="Exposure">
+          <thead><tr><th>Exposure</th><th>Before, scan {data.before.id}</th><th>After, scan {data.after.id}</th><th>Difference</th></tr></thead>
+          <tbody>
+            {rows.map((row) => {
+              const peak = Math.max(1, row.before, row.after);
+              const delta = row.after - row.before;
+              const Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus;
+              return (
+                <tr key={row.label}>
+                  <td className="font-medium">{row.label}</td>
+                  {([["before", row.before, "#4b5563"], ["after", row.after, "#22d3ee"]] as const).map(([key, value, color]) => (
+                    <td key={key} className="w-[30%] min-w-32">
+                      <span className="flex items-center gap-3">
+                        <span className="w-9 text-xl font-medium tabular-nums"><Count value={value} /></span>
+                        <span aria-hidden className="h-1.5 flex-1 rounded-full bg-ink"><motion.span className="block h-full rounded-full" style={{ background: color }} initial={{ width: 0 }} animate={{ width: `${(value / peak) * 100}%` }} transition={{ duration: 0.8, ease: EASE }} /></span>
+                      </span>
+                    </td>
+                  ))}
+                  <td className={`whitespace-nowrap ${delta > 0 ? "text-high" : delta < 0 ? "text-cyan" : "muted"}`}>
+                    <span className="flex items-center gap-1.5"><Icon size={15} aria-hidden />{delta > 0 ? `+${delta}` : delta}</span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
 function Ports({ title, items, icon: Icon, tint }: { title: string; items: Comparison["ports_opened"]; icon: typeof DoorOpen; tint: string }) {
   return (
-    <section className="panel p-4">
-      <h3 className="flex items-center gap-2"><Icon size={16} aria-hidden className={tint} />{title} <span className="ident">{items.length}</span></h3>
-      <ul className="ident mt-2 flex flex-wrap gap-2">
-        {items.map((p) => <li key={`${p.ip}${p.port}`} className="rounded-md border border-edge bg-deep px-2 py-1">{p.ip} {p.port}</li>)}
+    <section className="panel px-4 py-3">
+      <h3 className="flex items-center gap-2 !text-sm"><Icon size={16} aria-hidden className={tint} />{title} <span className="ident">{items.length}</span></h3>
+      <ul className="ident stagger mt-2 flex flex-wrap gap-2">
+        {items.map((p) => <li key={`${p.ip}${p.port}`} className="rounded-full border border-line bg-ink px-3 py-0.5">{p.ip} {p.port}</li>)}
         {items.length === 0 && <li className="muted">none</li>}
       </ul>
     </section>
@@ -104,17 +140,17 @@ export function CompareView({ space, scans, pair, onPair }: Props) {
   const differing = data && !unexamined && (data.before.profile !== data.after.profile || data.before.targets !== data.after.targets);
 
   return (
-    <div tabIndex={0} className="h-full overflow-auto">
-      <PageHeader title="Before and after" description="Two assessments of the same scope, side by side">
+    <div>
+      <PageHeader title="Before and after">
         {picker("Before", 0)}
         {picker("After", 1)}
       </PageHeader>
-      <div className="max-w-6xl space-y-3 px-4 pb-6 lg:px-6">
+      <div className="space-y-3 px-4 pb-6 lg:px-6">
         {!valid && <Notice tone="warning">Choose an earlier scan for Before and a later one for After.</Notice>}
         {result.error && <Notice tone="error">{result.error.message}</Notice>}
         {result.loading && <Loading what="comparison" />}
         {data && (
-          <>
+          <Swap id={`${data.before.id}-${data.after.id}`} className="space-y-3">
             {unexamined && (
               <Notice tone="warning" title="One of these scans examined no ports">
                 Zeros for that scan mean not examined, not absent. Compare two Standard or Full scans to see what changed.
@@ -125,59 +161,33 @@ export function CompareView({ space, scans, pair, onPair }: Props) {
                 They used different profiles or covered a different number of targets. Differences may come from coverage, not from the network.
               </Notice>
             )}
-            <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {rows.map((row) => <Summary key={row.label} {...row} />)}
-            </div>
-            <div className="grid items-start gap-3 lg:grid-cols-2">
-              <section className="panel p-4">
-                <h3 className="mb-3">Findings by severity</h3>
+            <Exposure data={data} rows={rows} />
+            <Outcomes data={data} />
+            <div className="panel divide-y divide-line px-4">
+              <Collapse heading="h2" title={<span className="text-sm">Findings by severity</span>}>
                 {severities.length ? (
                   <BarGroups
                     label="Findings by severity, before and after"
                     groups={severities.map((s) => ({
                       title: LEVEL_LABEL[s],
                       bars: [
-                        { name: `Before, scan ${data.before.id}`, value: data.before.exposure.severities[s] ?? 0, color: "#4b6390" },
+                        { name: `Before, scan ${data.before.id}`, value: data.before.exposure.severities[s] ?? 0, color: "#4b5563" },
                         { name: `After, scan ${data.after.id}`, value: data.after.exposure.severities[s] ?? 0, color: LEVEL_COLOR[s] },
                       ],
                     }))}
                   />
                 ) : <p className="muted text-sm">Neither scan recorded a finding.</p>}
-              </section>
-              <section className="panel overflow-hidden">
-                <table className="data-table" aria-label="Exposure">
-                  <thead><tr><th>Exposure</th><th>Before, scan {data.before.id}</th><th>After, scan {data.after.id}</th><th>Difference</th></tr></thead>
-                  <tbody>
-                    {rows.map((row) => (
-                      <tr key={row.label}>
-                        <td>{row.label}</td>
-                        <td className="ident">{row.before}</td>
-                        <td className="ident">{row.after}</td>
-                        <td className="ident">{row.after - row.before > 0 ? `+${row.after - row.before}` : row.after - row.before}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
+              </Collapse>
+              <Collapse heading="h2" title={<span className="text-sm">Ports and devices</span>} meta={`${data.ports_closed.length} closed, ${data.ports_opened.length} opened`}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Ports title="Ports closed" items={data.ports_closed} icon={DoorClosed} tint="text-ok" />
+                  <Ports title="Ports opened" items={data.ports_opened} icon={DoorOpen} tint="text-high" />
+                </div>
+                {data.hosts_added.length > 0 && <p className="mt-3 text-sm">{plural(data.hosts_added.length, "address", "addresses")} only in the later scan: <span className="ident">{data.hosts_added.join(" ")}</span></p>}
+                {data.hosts_not_observed.length > 0 && <p className="mt-2 text-sm">Not observed in the later scan: <span className="ident">{data.hosts_not_observed.join(" ")}</span>. Silence is not proof of removal.</p>}
+              </Collapse>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Ports title="Ports closed" items={data.ports_closed} icon={DoorClosed} tint="text-ok" />
-              <Ports title="Ports opened" items={data.ports_opened} icon={DoorOpen} tint="text-high" />
-            </div>
-            {(data.hosts_added.length > 0 || data.hosts_not_observed.length > 0) && (
-              <section className="panel p-4 text-sm">
-                <h3>Devices</h3>
-                {data.hosts_added.length > 0 && <p className="mt-1">{plural(data.hosts_added.length, "address", "addresses")} only in the later scan: <span className="ident">{data.hosts_added.join(" ")}</span></p>}
-                {data.hosts_not_observed.length > 0 && <p className="mt-1">Not observed in the later scan: <span className="ident">{data.hosts_not_observed.join(" ")}</span>. Silence is not proof of removal.</p>}
-              </section>
-            )}
-            <div className="grid items-start gap-3 xl:grid-cols-2">
-              <Findings title="Resolved" hint="Present before, and rechecked and gone after." items={data.resolved} edge="border-t-ok" />
-              <Findings title="Newly observed" hint="Absent before, present after." items={data.introduced} edge="border-t-high" />
-              <Findings title="Still present" hint="Found in both scans." items={data.persisting} edge="border-t-edge" />
-              {data.unverified.length > 0 && <Findings title="Not rechecked" hint="Missing from the later scan only because it did not cover the device, port or lookup. Not counted as fixed." items={data.unverified} edge="border-t-medium" />}
-            </div>
-          </>
+          </Swap>
         )}
       </div>
     </div>

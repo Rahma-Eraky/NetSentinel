@@ -11,9 +11,12 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource/iosevka": "^5.3.1",
     "cytoscape": "^3.35.1",
     "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

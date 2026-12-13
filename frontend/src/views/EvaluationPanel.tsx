@@ -7,7 +7,7 @@ import { Loading, Notice } from "../design/marks";
 import type { DetectorResult, Evaluation, Spread } from "../types";
 
 const NAMES = { isolation_forest: "Isolation Forest", robust_distance: "Distance from baseline", fixed_rules: "Fixed limits" } as const;
-const COLORS = { isolation_forest: "#8b5cf6", robust_distance: "#22d3ee", fixed_rules: "#f97316" } as const;
+const COLORS = { isolation_forest: "#8b5cf6", robust_distance: "#22d3ee", fixed_rules: "#ff7829" } as const;
 type Name = keyof typeof NAMES;
 type Detectors = Record<Name, DetectorResult>;
 const names = Object.keys(NAMES) as Name[];
@@ -37,9 +37,9 @@ function Matrix({ name, result }: { name: Name; result: DetectorResult }) {
       <p className="mb-1 flex items-center gap-2 text-sm font-medium"><span aria-hidden className="size-2.5 rounded-sm" style={{ background: COLORS[name] }} />{NAMES[name]}</p>
       <div className="grid grid-cols-2 gap-1">
         {cell(tp, "caught", "#10b981", tp / Math.max(1, tp + fn))}
-        {cell(fn, "missed", "#f43f5e", fn / Math.max(1, tp + fn))}
-        {cell(fp, "false alarms", "#f97316", fp / Math.max(1, fp + tn))}
-        {cell(tn, "correctly quiet", "#4b6390", tn / Math.max(1, fp + tn))}
+        {cell(fn, "missed", "#ff3b55", fn / Math.max(1, tp + fn))}
+        {cell(fp, "false alarms", "#ff7829", fp / Math.max(1, fp + tn))}
+        {cell(tn, "correctly quiet", "#4b5563", tn / Math.max(1, fp + tn))}
       </div>
     </div>
   );
@@ -79,7 +79,7 @@ function Results({ detectors, label }: { detectors: Detectors; label: string }) 
                   {names.map((n) => {
                     const detected = detectors[n].seed_0.by_kind[activity].detected;
                     const share = detected / Math.max(1, info.windows);
-                    return <td key={n} className="ident" style={{ background: `color-mix(in srgb, ${activity.startsWith("normal") ? "#f97316" : COLORS[n]} ${Math.round(share * 42)}%, transparent)` }}>{detected}</td>;
+                    return <td key={n} className="ident" style={{ background: `color-mix(in srgb, ${activity.startsWith("normal") ? "#ff7829" : COLORS[n]} ${Math.round(share * 42)}%, transparent)` }}>{detected}</td>;
                   })}
                 </tr>
               ))}
@@ -98,7 +98,7 @@ export function EvaluationPanel() {
   const [features, setFeatures] = useState<"used" | "revised">("used");
   if (error) return <Notice tone="warning">The recorded evaluation could not be loaded: {error.message}</Notice>;
   if (!data) return <Loading what="recorded evaluation" />;
-  if (!data.measured) return <p className="muted panel p-4 text-sm">The detectors have not been measured on labelled traffic in this copy of NetSentinel.</p>;
+  if (!data.measured) return <p className="muted p-4 text-sm">The detectors have not been measured on labelled traffic in this copy of NetSentinel.</p>;
 
   const second = data.holdout;
   const showSecond = capture === "second" && Boolean(second);
@@ -107,7 +107,7 @@ export function EvaluationPanel() {
   const windows = arm ?? data;
 
   return (
-    <section aria-labelledby="measured" className="panel border-violet/40 p-4">
+    <section aria-labelledby="measured" className="border-violet/40 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <FlaskConical size={19} aria-hidden className="text-lilac" />
         <h2 id="measured">How far to trust these detectors</h2>

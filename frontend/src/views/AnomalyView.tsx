@@ -1,6 +1,7 @@
 import { BrainCircuit, Gauge, ListChecks, Sigma } from "lucide-react";
 import { useState } from "react";
 import { Stat } from "../design/layout";
+import { Collapse } from "../design/motion";
 import { Loading, Notice } from "../design/marks";
 import { clock, plural } from "../format";
 import type { ActivityWindow, AnomalyResult, CaptureBrief, CaptureDetail } from "../types";
@@ -23,17 +24,19 @@ function Scores({ windows }: { windows: ActivityWindow[] }) {
       <p className="muted text-xs">Higher means easier to isolate from the baseline. A score is not a probability of attack.</p>
       <div className="relative mt-2 h-44" onPointerLeave={() => setHover(null)}>
         <svg className="size-full" role="img" aria-label={`Scores of ${windows.length} windows over time, ${windows.filter((w) => w.flagged).length} flagged by the model`}>
-          {[10, 50, 90].map((line) => <line key={line} x1="0" x2="100%" y1={`${line}%`} y2={`${line}%`} stroke="#223352" strokeDasharray="3 5" />)}
+          {[10, 50, 90].map((line) => <line key={line} x1="0" x2="100%" y1={`${line}%`} y2={`${line}%`} stroke="#252a30" strokeDasharray="3 5" />)}
           {ordered.map((w) => (
             <circle
               key={`${w.source}-${w.start}`}
               cx={`${x(w)}%`}
               cy={`${y(w)}%`}
               r={hover === w ? 7 : w.flagged ? 5 : w.also.length ? 4 : 2.5}
-              fill={w.flagged ? "#8b5cf6" : w.also.length ? "transparent" : "#4b6390"}
-              stroke={w.flagged ? "#b9a1ff" : w.also.length ? "#f97316" : "none"}
+              fill={w.flagged ? "#8b5cf6" : w.also.length ? "transparent" : "#4b5563"}
+              stroke={w.flagged ? "#a78bfa" : w.also.length ? "#ff7829" : "none"}
               strokeWidth="1.5"
               onPointerEnter={() => setHover(w)}
+              className="dot"
+              style={{ animationDelay: `${Math.round(x(w) * 7)}ms` }}
             />
           ))}
         </svg>
@@ -67,27 +70,28 @@ interface Props {
 export function AnomalyView({ capture, others, baseline, onBaseline, result, error, loading }: Props) {
   const windows = result?.windows ?? [];
   const byModel = windows.filter((w) => w.flagged).length;
+  const [all, setAll] = useState(false);
   const flagged = windows.filter((w) => w.flagged || w.also.length > 0).sort((a, b) => Number(b.flagged) - Number(a.flagged) || b.score - a.score);
   return (
     <div className="space-y-3">
-      <section className="panel border-violet/50 bg-[linear-gradient(120deg,rgb(139_92_246/0.14),transparent_55%)] p-4">
-        <div className="flex flex-wrap items-start gap-4">
-          <span aria-hidden className="flex size-11 items-center justify-center rounded-lg border border-violet/60 bg-violet/15 text-lilac"><BrainCircuit size={22} /></span>
-          <div className="min-w-0 flex-1 basis-64">
+      <section className="panel !border-violet/40 bg-[linear-gradient(110deg,rgb(139_92_246/0.13),transparent_50%)] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <span aria-hidden className="flex size-10 items-center justify-center rounded-full border border-violet/60 bg-violet/15 text-lilac"><BrainCircuit size={19} /></span>
+          <div className="mr-auto min-w-0">
             <h2>Unusual activity</h2>
-            <p className="muted max-w-3xl text-sm">
-              An Isolation Forest learns how each host behaves in five-second windows of the baseline, then marks windows that are easier to isolate than 99% of them.
-              Unusual is not the same as malicious, and it can only be as normal as the baseline you choose.
-            </p>
+            <p className="muted text-xs">Unusual is not the same as malicious.</p>
           </div>
-          <label className="flex flex-col gap-1 text-sm">
-            <span>Compare {capture.name} with normal traffic from</span>
-            <select className="field" value={baseline ?? ""} onChange={(e) => onBaseline(e.target.value ? Number(e.target.value) : null)}>
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="muted">Compare {capture.name} with normal traffic from</span>
+            <select className="field w-auto" value={baseline ?? ""} onChange={(e) => onBaseline(e.target.value ? Number(e.target.value) : null)}>
               <option value="">choose a baseline</option>
               {others.map((c) => <option key={c.id} value={c.id}>{c.name}, {plural(c.windows, "window")}</option>)}
             </select>
           </label>
         </div>
+        <Collapse title={<span className="text-sm text-lilac">How this works</span>}>
+          <p className="muted max-w-3xl text-sm">An Isolation Forest learns how each host behaves in five-second windows of the baseline, then marks windows that are easier to isolate than 99% of them. It can only be as normal as the baseline you choose.</p>
+        </Collapse>
       </section>
       {others.length === 0 && <Notice tone="info">Import a second capture of ordinary activity to use as the baseline.</Notice>}
       {error && <Notice tone="error" title="Could not compare">{error}</Notice>}
@@ -97,7 +101,7 @@ export function AnomalyView({ capture, others, baseline, onBaseline, result, err
       )}
       {result && (
         <>
-          <p role="status" className="enter rounded-md border border-violet/40 bg-violet/10 px-3 py-2 text-sm">{plural(byModel, "window")} of {windows.length} flagged by the model, {flagged.length - byModel} more by a simpler detector only.</p>
+          <p role="status" className="enter rounded-full border border-violet/40 bg-violet/10 px-4 py-2 text-sm">{plural(byModel, "window")} of {windows.length} flagged by the model, {flagged.length - byModel} more by a simpler detector only.</p>
           <div className="stagger grid gap-3 sm:grid-cols-3">
             <Stat icon={Sigma} label="Windows compared" value={windows.length} hint={`against ${plural(result.baseline_windows, "baseline window")}`} />
             <Stat icon={BrainCircuit} label="Flagged by the model" value={byModel} hint="Isolation Forest" tint="text-lilac" />
@@ -107,11 +111,11 @@ export function AnomalyView({ capture, others, baseline, onBaseline, result, err
           {flagged.length > 0 && (
             <section className="panel overflow-hidden">
               <div className="panel-head"><Gauge size={16} aria-hidden className="text-lilac" /><h3>Highlighted windows</h3></div>
-              <div tabIndex={0} className="max-h-96 overflow-auto">
+              <div tabIndex={0} className="overflow-x-auto">
                 <table className="data-table">
                   <thead><tr><th>Time</th><th>Source</th><th>Flagged by</th><th>Differs from the baseline in</th></tr></thead>
                   <tbody>
-                    {flagged.slice(0, 100).map((w) => (
+                    {flagged.slice(0, all ? 100 : 10).map((w) => (
                       <tr key={`${w.source}-${w.start}`}>
                         <td className="ident whitespace-nowrap">{clock(w.start)}</td>
                         <td className="ident">{w.source}</td>
@@ -119,7 +123,7 @@ export function AnomalyView({ capture, others, baseline, onBaseline, result, err
                           {w.flagged && <span className="block w-fit whitespace-nowrap rounded-md border border-violet bg-violet/15 px-2 text-xs leading-5">model, score {w.score.toFixed(2)}</span>}
                           {w.also.map((a) => <span key={a} className="muted block whitespace-nowrap text-xs leading-5">{DETECTOR[a]}</span>)}
                         </td>
-                        <td>{w.differences.length === 0 ? <span className="muted">no single measure stands out</span> : w.differences.map((d) => (
+                        <td className="min-w-64">{w.differences.length === 0 ? <span className="muted">no single measure stands out</span> : w.differences.map((d) => (
                           <span key={d.feature} className="block">{d.feature} <span className="ident text-lilac">{d.value}</span>, usually <span className="ident">{d.usual}</span></span>
                         ))}</td>
                       </tr>
@@ -127,11 +131,20 @@ export function AnomalyView({ capture, others, baseline, onBaseline, result, err
                   </tbody>
                 </table>
               </div>
+              {flagged.length > 10 && (
+                <div className="border-t border-line p-3 text-center">
+                  <button className="btn" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show ${Math.min(100, flagged.length) - 10} more windows`}</button>
+                </div>
+              )}
             </section>
           )}
         </>
       )}
-      <EvaluationPanel />
+      <div className="panel !border-violet/30 px-4">
+        <Collapse heading="h2" title={<span className="text-sm">Model evaluation</span>} meta="metrics, confusion counts, methodology">
+          <EvaluationPanel />
+        </Collapse>
+      </div>
     </div>
   );
 }

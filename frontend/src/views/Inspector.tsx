@@ -2,6 +2,7 @@ import { CircleHelp, Monitor, Router, Server, X } from "lucide-react";
 import { useState } from "react";
 import { api, useResource } from "../api";
 import { Tabs } from "../design/layout";
+import { Collapse } from "../design/motion";
 import { GradeMark, LevelMark, Loading, Notice } from "../design/marks";
 import { when , priorityBand } from "../format";
 import type { Finding, Host, Observation, Space } from "../types";
@@ -45,36 +46,23 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
 
   return (
     <aside aria-label={`Device ${host.ip}`} className="flex min-h-0 flex-col">
-      <header className="border-b border-line p-4">
+      <header className="p-4 pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span aria-hidden className="flex size-11 items-center justify-center rounded-lg border border-edge bg-deep text-cyan"><RoleIcon size={22} /></span>
-            <h2 className="ident text-2xl">{host.ip}</h2>
+            <span aria-hidden className="flex size-11 items-center justify-center rounded-full border border-cyan/40 bg-deep text-cyan"><RoleIcon size={20} /></span>
+            <h2 className="ident !text-xl">{host.ip}</h2>
           </div>
           <button className="btn btn-icon" onClick={onClose} aria-label="Close device panel"><X size={16} /></button>
         </div>
         <p className="muted">{host.label || host.hostname || "No name observed"}</p>
         <div className="mt-2"><LevelMark level={host.risk.level} score={host.risk.score} /></div>
-        <dl className="mt-3 grid grid-cols-[6rem_1fr] gap-x-2 gap-y-1 text-sm">
-          <dt className="muted">MAC</dt>
-          <dd className="ident">{host.mac ?? "not observed"}</dd>
-          <dt className="muted">Vendor</dt>
-          <dd>{host.vendor ?? "unknown"}</dd>
-          <dt className="muted">Role</dt>
-          <dd>
-            {host.role.role}, {host.role.certainty}
-            <span className="muted block text-xs">{host.role.basis}</span>
-          </dd>
-          <dt className="muted">System</dt>
-          <dd>{host.os_matches[0] ? `${host.os_matches[0].name}, estimate ${host.os_matches[0].accuracy}%` : "not fingerprinted"}</dd>
-        </dl>
       </header>
 
-      <div className="px-3 pt-3">
+      <div className="px-3">
         <Tabs label="Device details" value={tab} onChange={setTab} items={TABS.map((name) => [name, name === "Findings" && findings.length > 0 ? `${name} ${findings.length}` : name])} />
       </div>
 
-      <div role="tabpanel" tabIndex={0} key={tab} className="enter min-h-0 flex-1 overflow-auto p-4 text-sm">
+      <div role="tabpanel" tabIndex={0} key={tab} className="enter min-h-0 flex-1 overflow-auto p-4 text-sm [overscroll-behavior:contain]">
         {tab === "Evidence" && (
           <>
             <h3>How it was found</h3>
@@ -90,10 +78,26 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
                 );
               })}
             </ul>
-            <p className="muted mt-3 text-xs">First seen {when(host.first_seen)}. Last seen {when(host.last_seen)}.</p>
+            <Collapse title="Identity" meta={host.role.role} className="mt-3 border-t border-line">
+        <dl className="grid grid-cols-[6rem_1fr] gap-x-2 gap-y-1 text-sm">
+          <dt className="muted">MAC</dt>
+          <dd className="ident">{host.mac ?? "not observed"}</dd>
+          <dt className="muted">Vendor</dt>
+          <dd>{host.vendor ?? "unknown"}</dd>
+          <dt className="muted">Role</dt>
+          <dd>
+            {host.role.role}, {host.role.certainty}
+            <span className="muted block text-xs">{host.role.basis}</span>
+          </dd>
+          <dt className="muted">System</dt>
+          <dd>{host.os_matches[0] ? `${host.os_matches[0].name}, estimate ${host.os_matches[0].accuracy}%` : "not fingerprinted"}</dd>
+        </dl>
+            </Collapse>
+            <p className="muted mt-1 text-xs">First seen {when(host.first_seen)}. Last seen {when(host.last_seen)}.</p>
+            <Collapse title="Name and importance" className="mt-3 border-t border-line">
             <form
               key={`${host.asset_id}-${host.label}`}
-              className="mt-5 space-y-3 border-t border-line pt-3"
+              className="space-y-3 pt-1"
               onSubmit={(event) => {
                 event.preventDefault();
                 save({ label: new FormData(event.currentTarget).get("label") as string });
@@ -116,6 +120,7 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
               </label>
               {error && <Notice tone="error">{error}</Notice>}
             </form>
+            </Collapse>
           </>
         )}
 

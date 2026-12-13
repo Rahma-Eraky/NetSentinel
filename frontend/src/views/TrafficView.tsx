@@ -1,8 +1,10 @@
-import { Activity, AudioWaveform, Cable, Check, Copy, Download, FileDigit, HardDrive, ListTree, Network, Search, ShieldAlert, Sparkles, Trash2, Upload, Users } from "lucide-react";
+import { Cable, Check, Copy, Download, FileDigit, ListTree, Search, ShieldAlert, Sparkles, Trash2, Upload, Users } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { api, useResource } from "../api";
 import { BarGroups } from "../design/charts";
-import { PageHeader, Stat, Tabs } from "../design/layout";
+import { Figure, PageHeader, Tabs } from "../design/layout";
+import { Collapse, EASE, Swap, toast } from "../design/motion";
 import { Empty, Loading, Notice } from "../design/marks";
 import { plural, seconds, size, when } from "../format";
 import type { AnomalyResult, CaptureBrief, CaptureDetail, Conversation, Space } from "../types";
@@ -17,17 +19,19 @@ function Detections({ detail, focus, onFocus }: { detail: CaptureDetail; focus: 
     return <p className="muted panel p-4">None of the traffic rules matched. That does not show the traffic was harmless.</p>;
   }
   return (
-    <ul className="stagger grid items-start gap-3 xl:grid-cols-2">
+    <ul className="stagger grid items-start gap-3 lg:grid-cols-2">
       {detail.summary.detections.map((d, i) => (
-        <li key={i} className={`panel space-y-2 border-l-4 p-4 ${d.level === "alert" ? "border-l-high" : "border-l-medium"} ${focus === i ? "bg-raised" : ""}`}>
+        <li key={i} className={`panel space-y-1 border-l-2 p-4 transition-colors ${d.level === "alert" ? "!border-l-high" : "!border-l-medium"} ${focus === i ? "bg-raised" : ""}`}>
           <h3 className="flex items-start gap-2">
             <ShieldAlert size={17} aria-hidden className={`mt-0.5 shrink-0 ${d.level === "alert" ? "text-high" : "text-medium"}`} />
             {d.title}
           </h3>
           {d.from && <p className="muted text-sm">{when(d.from)}</p>}
-          <p className="ident break-all rounded-md border border-line bg-deep p-2">{d.evidence}</p>
-          <p className="text-sm"><span className="muted">Rule: </span>{d.rule}</p>
-          <p className="muted text-sm">{d.caveat}</p>
+          <Collapse title={<span className="text-sm text-cyan">Why this fired</span>}>
+            <p className="ident break-all rounded-xl bg-ink p-3">{d.evidence}</p>
+            <p className="mt-2 text-sm"><span className="muted">Rule: </span>{d.rule}</p>
+            <p className="muted mt-1 text-sm">{d.caveat}</p>
+          </Collapse>
           {d.from && d.to && <button className="btn" aria-pressed={focus === i} onClick={() => onFocus(focus === i ? null : i)}>{focus === i ? "Stop highlighting" : "Highlight on the timeline"}</button>}
         </li>
       ))}
@@ -61,7 +65,7 @@ function Conversations({ detail }: { detail: CaptureDetail }) {
         <h3>{plural(shown.length, "conversation")}</h3>
         <Filter label="Filter conversations" value={query} onChange={setQuery} />
       </div>
-      <div tabIndex={0} className="max-h-[32rem] overflow-auto">
+      <div tabIndex={0} className="overflow-x-auto">
         <table className="data-table">
           <thead><tr><th>Client</th><th>Server</th><th>Service</th>{sortable("packets", "Packets")}{sortable("bytes", "Bytes")}<th>Connections</th></tr></thead>
           <tbody>
@@ -97,7 +101,7 @@ function Hosts({ detail, onDevice }: { detail: CaptureDetail; onDevice: (assetId
           <h3>{plural(shown.length, "address", "addresses")}</h3>
           <Filter label="Filter hosts" value={query} onChange={setQuery} />
         </div>
-        <div tabIndex={0} className="max-h-[32rem] overflow-auto">
+        <div tabIndex={0} className="overflow-x-auto">
           <table className="data-table">
             <thead><tr><th>Address</th><th>MAC</th><th>Sent</th><th>Received</th><th>In inventory</th></tr></thead>
             <tbody>
@@ -143,7 +147,7 @@ function Fingerprint({ value }: { value: string }) {
       <FileDigit size={15} aria-hidden className="shrink-0 text-cyan" />
       <p className="ident min-w-0 flex-1 break-all text-xs"><span className="muted">SHA-256 </span>{value}</p>
       {navigator.clipboard && (
-        <button className="btn btn-icon" aria-label="Copy the SHA-256" title="Copy" onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true), () => setCopied(false))}>
+        <button className="btn btn-icon" aria-label="Copy the SHA-256" title="Copy" onClick={() => navigator.clipboard.writeText(value).then(() => { setCopied(true); toast("SHA-256 copied"); }, () => setCopied(false))}>
           {copied ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
         </button>
       )}
@@ -158,7 +162,6 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
   const [focus, setFocus] = useState<number | null>(null);
   const [baselineChoice, setBaseline] = useState<number | null | undefined>(undefined);
   const [problem, setProblem] = useState("");
-  const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState("");
   const captures = list.data ?? [];
   const current = captures.find((c) => c.id === chosen) ?? captures[0];
@@ -170,7 +173,6 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
   const open = (id: number | null) => {
     setChosen(id);
     setFocus(null);
-    setSaved("");
   };
 
   const importFile = async (file: File | undefined) => {
@@ -197,13 +199,21 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
 
   const exportJson = () => {
     const name = `netsentinel-traffic-${current.id}.json`;
-    api.download(`/${space}/captures/${current.id}`, name).then(() => setSaved(name), (e: Error) => setProblem(e.message));
+    api.download(`/${space}/captures/${current.id}`, name).then(() => toast(`Saved ${name} to your downloads`), (e: Error) => toast(e.message, "error"));
   };
 
   const data = detail.data;
   return (
-    <div tabIndex={0} className="h-full overflow-auto">
-      <PageHeader title="Traffic analytics" description="Captures analysed on this computer. Only headers and counts are kept.">
+    <div>
+      <PageHeader title="Traffic">
+        {data && (
+          <section aria-label="Capture summary" className="flex flex-wrap items-center gap-x-7 gap-y-2">
+            <Figure label="packets" value={data.summary.packets} hint={`Over ${seconds(data.summary.duration)}`} />
+            <Figure label="on the wire" value={size(data.summary.bytes)} />
+            <Figure label="conversations" value={data.summary.conversation_count} />
+            <Figure label="rule detections" value={data.summary.detections.length} tint={data.summary.detections.length ? "text-high" : ""} />
+          </section>
+        )}
         {space === "live" && (
           <label className="btn btn-primary cursor-pointer focus-within:outline-2 focus-within:outline-cyan">
             <Upload size={14} />Import pcap
@@ -211,63 +221,59 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
           </label>
         )}
       </PageHeader>
-      <div className="grid items-start gap-3 px-4 pb-4 lg:px-6 xl:grid-cols-[17rem_minmax(0,1fr)]">
-        <section aria-label="Captures" className="panel overflow-hidden xl:sticky xl:top-3">
-          <div className="panel-head"><AudioWaveform size={16} aria-hidden className="text-cyan" /><h2>Captures</h2></div>
+      <div className="space-y-3 px-4 pb-6 lg:px-6">
+        <section aria-label="Captures">
+          <h2 className="sr-only">Captures</h2>
           {busy && <Loading what={`analysis of ${busy}`} />}
           {list.loading && <Loading what="captures" />}
-          {problem && <div className="p-2"><Notice tone="error" title="Import failed">{problem}</Notice></div>}
-          <ul className="max-h-72 space-y-1 overflow-auto p-2 xl:max-h-[32rem]">
-            {captures.map((c) => (
-              <li key={c.id}>
-                <button aria-current={c.id === current?.id} onClick={() => open(c.id)} className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${c.id === current?.id ? "border-cyan bg-raised" : "border-transparent hover:bg-raised/60"}`}>
-                  <span className="block break-words font-medium">{c.name}</span>
-                  <span className="muted block text-xs">{plural(c.packets, "packet")} over {seconds(c.duration)}. {plural(c.detections, "detection")}.</span>
-                  {c.synthetic && <span className="mt-1 inline-block rounded-sm border border-dashed border-medium px-1.5 text-xs text-medium">synthetic</span>}
-                </button>
-              </li>
-            ))}
+          {problem && <div className="mb-2"><Notice tone="error" title="Import failed">{problem}</Notice></div>}
+          <ul tabIndex={0} className="flex gap-2 overflow-x-auto pb-1 pt-0.5 max-sm:flex-col">
+            {captures.map((c) => {
+              const on = c.id === current?.id;
+              return (
+                <li key={c.id} className="shrink-0">
+                  <button aria-current={on} onClick={() => open(c.id)} className={`relative w-64 max-sm:w-full rounded-xl border px-4 py-2.5 text-left transition-colors ${on ? "border-cyan/60" : "border-line/70 bg-surface hover:border-edge"}`}>
+                    {on && <motion.span layoutId="capture-active" aria-hidden className="absolute inset-0 rounded-xl bg-raised" transition={{ duration: 0.35, ease: EASE }} />}
+                    <span className="relative block truncate text-sm font-medium" title={c.name}>{c.name}</span>
+                    <span className="muted relative block text-xs">{seconds(c.duration)}, {plural(c.detections, "detection")}{c.synthetic && <span className="text-medium">, synthetic</span>}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
-        <div className="min-w-0 space-y-3">
-          {list.error && <Notice tone="error" title="Could not load captures">{list.error.message}</Notice>}
-          {!current && !list.loading && !list.error && (
-            <Empty title="No capture imported" icon={Cable}>
-              <p>Import a pcap or pcapng file taken on a network you are authorised to monitor.</p>
-            </Empty>
-          )}
-          {detail.error && <Notice tone="error" title="Could not open the capture">{detail.error.message}</Notice>}
-          {current && !data && !detail.error && <Loading what="capture" />}
-          {data && (
-            <div key={data.id} className="enter space-y-3">
-              <header className="panel space-y-3 p-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="min-w-0 break-all">{data.name}</h2>
-                  <span className="muted text-sm">{when(data.start)}</span>
-                  <div className="ml-auto flex gap-2">
-                    <button className="btn" onClick={exportJson}><Download size={14} />JSON</button>
-                    {space === "live" && <button className="btn" onClick={() => remove(current)}><Trash2 size={14} />Delete</button>}
-                  </div>
+        {list.error && <Notice tone="error" title="Could not load captures">{list.error.message}</Notice>}
+        {!current && !list.loading && !list.error && (
+          <Empty title="No capture imported" icon={Cable}>
+            <p>Import a pcap or pcapng file taken on a network you are authorised to monitor.</p>
+          </Empty>
+        )}
+        {detail.error && <Notice tone="error" title="Could not open the capture">{detail.error.message}</Notice>}
+        {current && !data && !detail.error && <Loading what="capture" />}
+        {data && (
+          <Swap id={data.id} className="space-y-3">
+            <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="min-w-0 break-all">{data.name}</h2>
+              <span className="muted text-sm">{when(data.start)}</span>
+              <div className="ml-auto flex gap-2">
+                <button className="btn" onClick={exportJson}><Download size={14} />JSON</button>
+                {space === "live" && <button className="btn" onClick={() => remove(current)}><Trash2 size={14} />Delete</button>}
+              </div>
+            </header>
+            {data.summary.truncated && <Notice tone="warning">Only the first {data.summary.packets} packets were analysed.</Notice>}
+            <TrafficTimeline key={data.id} detail={data} windows={anomaly.data?.windows ?? []} focus={focus} />
+            <div className="panel divide-y divide-line px-4">
+              <Collapse title={<span className="text-sm">Capture file and protocols</span>} meta={Object.entries(data.summary.protocols).slice(0, 3).map(([name, value]) => `${name} ${value}`).join(", ")}>
+                <div className="space-y-3">
+                  <Fingerprint key={data.sha256} value={data.sha256} />
+                  <BarGroups label="Packets by protocol" groups={[{ title: "Packets by protocol", bars: Object.entries(data.summary.protocols).map(([name, value]) => ({ name, value, color: "#22d3ee" })) }]} />
+                  <p className="muted text-xs">Analysed on this computer. Only headers and counts are kept. {plural(data.summary.endpoints.length, "address", "addresses")} seen.</p>
                 </div>
-                <Fingerprint key={data.sha256} value={data.sha256} />
-                {saved && <Notice tone="success">Saved {saved} to your downloads.</Notice>}
-              </header>
-              {data.summary.truncated && <Notice tone="warning">Only the first {data.summary.packets} packets were analysed.</Notice>}
-              <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat icon={Activity} label="Packets" value={data.summary.packets} hint={`over ${seconds(data.summary.duration)}`} />
-                <Stat icon={HardDrive} label="On the wire" value={size(data.summary.bytes)} hint="total size of frames" />
-                <Stat icon={ListTree} label="Conversations" value={data.summary.conversation_count} hint={`${plural(data.summary.endpoints.length, "address", "addresses")} seen`} />
-                <Stat icon={ShieldAlert} label="Rule detections" value={data.summary.detections.length} hint={data.summary.detections.length ? "listed below" : "no rule matched"} tint={data.summary.detections.length ? "text-high" : "text-cyan"} />
-              </div>
-              <div className="grid items-start gap-3 2xl:grid-cols-[minmax(0,3fr)_minmax(16rem,1fr)]">
-                <TrafficTimeline key={data.id} detail={data} windows={anomaly.data?.windows ?? []} focus={focus} />
-                <section className="panel p-4">
-                  <h3 className="mb-2 flex items-center gap-2"><Network size={16} aria-hidden className="text-cyan" />Packets by protocol</h3>
-                  <BarGroups label="Packets by protocol" groups={[{ title: "", bars: Object.entries(data.summary.protocols).map(([name, value]) => ({ name, value, color: "#22d3ee" })) }]} />
-                </section>
-              </div>
-              <Tabs label="Capture analysis" value={tab} onChange={setTab} items={[["detections", "Detections", ShieldAlert], ["anomalies", "Unusual activity", Sparkles], ["conversations", "Conversations", ListTree], ["hosts", "Hosts", Users]]} />
-              <div role="tabpanel" key={tab} className="enter">
+              </Collapse>
+            </div>
+            <Tabs label="Capture analysis" value={tab} onChange={setTab} items={[["detections", "Detections", ShieldAlert], ["anomalies", "Unusual activity", Sparkles], ["conversations", "Conversations", ListTree], ["hosts", "Hosts", Users]]} />
+            <Swap id={tab}>
+              <div role="tabpanel">
                 {tab === "detections" && <Detections detail={data} focus={focus} onFocus={setFocus} />}
                 {tab === "anomalies" && (
                   <AnomalyView capture={data} others={captures.filter((c) => c.id !== current.id)} baseline={baseline} onBaseline={setBaseline} result={anomaly.data} error={anomaly.error?.message} loading={anomaly.loading} />
@@ -275,9 +281,9 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
                 {tab === "conversations" && <Conversations detail={data} />}
                 {tab === "hosts" && <Hosts detail={data} onDevice={onDevice} />}
               </div>
-            </div>
-          )}
-        </div>
+            </Swap>
+          </Swap>
+        )}
       </div>
     </div>
   );

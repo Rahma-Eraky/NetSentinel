@@ -44,7 +44,7 @@ export function TrafficTimeline({ detail, windows, focus }: { detail: CaptureDet
   const inBin = hover === null ? [] : detail.summary.detections.filter((d) => d.from && d.to && binOf(Date.parse(d.from) / 1000) < hover + 1 && binOf(Date.parse(d.to) / 1000) >= hover);
 
   return (
-    <figure className="panel p-3">
+    <figure className="panel p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h3>Packets over time</h3>
         <p className="muted text-xs">Drag across the chart to zoom. Bar height is logarithmic.</p>
@@ -71,7 +71,7 @@ export function TrafficTimeline({ detail, windows, focus }: { detail: CaptureDet
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
-          className="h-32 w-full cursor-crosshair touch-pan-y select-none"
+          className="h-36 w-full cursor-crosshair touch-pan-y select-none"
           role="img"
           aria-label={`Packets over time, peak ${Math.max(...packets)} per ${width.toFixed(1)} seconds`}
           onPointerDown={(e) => { const bin = at(e); setDrag([bin, bin]); }}
@@ -79,19 +79,19 @@ export function TrafficTimeline({ detail, windows, focus }: { detail: CaptureDet
           onPointerUp={release}
           onPointerLeave={() => { setHover(null); release(); }}
         >
-          {[0.25, 0.5, 0.75].map((line) => <line key={line} x1="0" x2={WIDTH} y1={BASE - line * 92} y2={BASE - line * 92} stroke="#223352" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />)}
+          {[0.25, 0.5, 0.75].map((line) => <line key={line} x1="0" x2={WIDTH} y1={BASE - line * 92} y2={BASE - line * 92} stroke="#252a30" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />)}
           {detail.summary.detections.map((d, i) => d.from && d.to && (
-            <rect key={i} x={x(binOf(Date.parse(d.from) / 1000))} y="0" width={Math.max(3, (binOf(Date.parse(d.to) / 1000) - binOf(Date.parse(d.from) / 1000)) * column)} height={BASE} fill={d.level === "alert" ? "#f97316" : "#eab308"} opacity={focus === i ? 0.4 : 0.13} />
+            <rect key={i} x={x(binOf(Date.parse(d.from) / 1000))} y="0" width={Math.max(3, (binOf(Date.parse(d.to) / 1000) - binOf(Date.parse(d.from) / 1000)) * column)} height={BASE} fill={d.level === "alert" ? "#ff7829" : "#eab308"} opacity={focus === i ? 0.4 : 0.13} />
           ))}
           <g key={`${from}-${to}`}>
             {packets.slice(from, to).map((value, i) => {
               const height = value ? Math.max(2, (Math.log1p(value) / peak) * 92) : 0;
-              return <rect key={i} className="grow-y" x={i * column} y={BASE - height} width={Math.max(0.8, column - Math.min(1.5, column * 0.25))} height={height} rx={column > 8 ? 2 : 0} fill={hover === from + i ? "#e8eef8" : "#22d3ee"} opacity={hover === from + i ? 1 : 0.75} />;
+              return <rect key={i} className="grow-y" x={i * column} y={BASE - height} width={Math.max(0.8, column - Math.min(1.5, column * 0.25))} height={height} rx={column > 8 ? 2 : 0} fill={hover === from + i ? "#f1f5f9" : "#22d3ee"} opacity={hover === from + i ? 1 : 0.75} />;
             })}
           </g>
-          <line x1="0" x2={WIDTH} y1={BASE + 0.5} y2={BASE + 0.5} stroke="#34496f" vectorEffect="non-scaling-stroke" />
+          <line x1="0" x2={WIDTH} y1={BASE + 0.5} y2={BASE + 0.5} stroke="#373e47" vectorEffect="non-scaling-stroke" />
           {marks.map((w, i) => (
-            <line key={i} x1={x(binOf(w.start))} x2={Math.max(x(binOf(w.start)) + 3, x(binOf(w.start + 5)))} y1="112" y2="112" strokeWidth="9" stroke={w.flagged ? "#8b5cf6" : "#f97316"} strokeDasharray={w.flagged ? undefined : "2 2"}>
+            <line key={i} x1={x(binOf(w.start))} x2={Math.max(x(binOf(w.start)) + 3, x(binOf(w.start + 5)))} y1="112" y2="112" strokeWidth="9" stroke={w.flagged ? "#8b5cf6" : "#ff7829"} strokeDasharray={w.flagged ? undefined : "2 2"}>
               <title>{`${w.source} at ${clock(w.start)}, ${w.flagged ? "flagged by the model" : "flagged by a simpler detector"}`}</title>
             </line>
           ))}

@@ -14,19 +14,19 @@ const LEVEL_STYLE: Record<Level, string> = {
 };
 
 export const LEVEL_COLOR: Record<Level, string> = {
-  critical: "#f43f5e",
-  high: "#f97316",
+  critical: "#ff3b55",
+  high: "#ff7829",
   medium: "#eab308",
   low: "#60a5fa",
-  unassessed: "#9db0cc",
-  none: "#4b6390",
-  unknown: "#4b6390",
+  unassessed: "#94a3b8",
+  none: "#4b5563",
+  unknown: "#4b5563",
 };
 
 export function LevelMark({ level, score, label = true }: { level: Level; score?: number | null; label?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span aria-hidden className={`ident inline-flex h-6 min-w-6 items-center justify-center rounded-md border px-1.5 text-xs font-semibold ${LEVEL_STYLE[level]}`}>
+      <span aria-hidden className={`ident inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-2 text-xs font-semibold ${LEVEL_STYLE[level]}`}>
         {score === null || score === undefined ? LEVEL_LETTER[level] : score.toFixed(1)}
       </span>
       <span className={label ? "" : "sr-only"}>{LEVEL_LABEL[level]}</span>
@@ -42,7 +42,7 @@ const GRADE_STYLE: Record<Grade, string> = {
 
 export function GradeMark({ grade }: { grade: Grade }) {
   return (
-    <span className={`inline-block whitespace-nowrap rounded-md border px-2 text-xs leading-5 ${GRADE_STYLE[grade]}`} title={GRADE_MEANING[grade]}>
+    <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 text-xs leading-5 ${GRADE_STYLE[grade]}`} title={GRADE_MEANING[grade]}>
       {GRADE_LABEL[grade]}
     </span>
   );
@@ -58,7 +58,7 @@ const TONES: Record<"info" | "warning" | "error" | "success", { box: string; ico
 export function Notice({ tone = "info", title, children }: { tone?: "info" | "warning" | "error" | "success"; title?: string; children: ReactNode }) {
   const { box, icon: Icon, tint } = TONES[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`enter flex gap-3 rounded-md border px-3 py-2.5 text-sm ${box}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`enter flex gap-3 rounded-xl border px-3.5 py-2.5 text-sm ${box}`}>
       <Icon size={17} aria-hidden className={`mt-0.5 shrink-0 ${tint}`} />
       <div className="min-w-0">
         {title && <p className="font-semibold">{title}</p>}
@@ -71,7 +71,7 @@ export function Notice({ tone = "info", title, children }: { tone?: "info" | "wa
 export function Empty({ title, children, icon: Icon = SearchX }: { title: string; children?: ReactNode; icon?: LucideIcon }) {
   return (
     <div className="enter m-auto max-w-md p-8 text-center">
-      <span aria-hidden className="mx-auto mb-4 flex size-14 items-center justify-center rounded-lg border border-edge bg-surface text-cyan">
+      <span aria-hidden className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full border border-line bg-surface text-cyan">
         <Icon size={26} />
       </span>
       <h2>{title}</h2>

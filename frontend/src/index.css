@@ -1,29 +1,29 @@
-@import "@fontsource-variable/archivo/wdth.css";
-@import "@fontsource/iosevka/latin-400.css";
-@import "@fontsource/iosevka/latin-600.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 @import "tailwindcss";
 
 @theme {
   --color-*: initial;
-  --color-ink: #080d18;
-  --color-deep: #0c1423;
-  --color-surface: #111c2e;
-  --color-raised: #182740;
-  --color-line: #223352;
-  --color-edge: #34496f;
-  --color-text: #e8eef8;
-  --color-muted: #9db0cc;
+  --color-ink: #08090b;
+  --color-deep: #101215;
+  --color-surface: #171a1e;
+  --color-raised: #20242a;
+  --color-line: #252a30;
+  --color-edge: #373e47;
+  --color-text: #f1f5f9;
+  --color-muted: #94a3b8;
+  --color-black: #000000;
   --color-cyan: #22d3ee;
   --color-violet: #8b5cf6;
-  --color-lilac: #b9a1ff;
-  --color-critical: #f43f5e;
-  --color-rose: #ff7a90;
-  --color-high: #f97316;
+  --color-lilac: #a78bfa;
+  --color-critical: #ff3b55;
+  --color-rose: #ff6b7f;
+  --color-high: #ff7829;
   --color-medium: #eab308;
   --color-low: #60a5fa;
   --color-ok: #10b981;
-  --font-sans: "Archivo Variable", system-ui, sans-serif;
-  --font-mono: "Iosevka", ui-monospace, monospace;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --text-xs: 0.78rem;
   --text-xs--line-height: 1.15rem;
   --text-sm: 0.875rem;
@@ -34,51 +34,61 @@
   --text-lg--line-height: 1.55rem;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.75rem;
-  --text-2xl: 1.75rem;
-  --text-2xl--line-height: 2.1rem;
-  --text-3xl: 2.25rem;
-  --text-3xl--line-height: 2.5rem;
-  --radius-md: 9px;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 2.4rem;
+  --radius-md: 10px;
   --radius-lg: 14px;
+  --radius-xl: 18px;
 }
 
 @layer base {
   html, body, #root { height: 100%; }
   body { @apply bg-ink text-text font-sans text-base antialiased; }
-  h1, h2, h3 { font-stretch: 115%; font-weight: 640; letter-spacing: -0.005em; }
-  h1 { @apply text-xl; }
+  h1, h2, h3 { font-weight: 560; letter-spacing: -0.018em; }
+  h1 { @apply text-2xl; }
   h2 { @apply text-lg; }
   h3 { @apply text-base; }
   :focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
   ::selection { background: rgb(34 211 238 / 0.3); }
   button, select, input, textarea { font: inherit; color: inherit; }
   button:not(:disabled), select, summary, [role="tab"] { cursor: pointer; }
-  dialog { @apply bg-surface text-text border border-edge rounded-lg p-0 m-auto shadow-2xl; }
+  dialog { @apply bg-surface text-text border border-edge rounded-xl p-0 m-auto shadow-2xl; }
   dialog[open] { animation: pop 0.22s ease-out; }
-  dialog::backdrop { background: rgb(3 7 14 / 0.75); }
+  dialog::backdrop { background: rgb(0 0 0 / 0.72); }
   * { scrollbar-color: var(--color-edge) transparent; scrollbar-width: thin; }
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md border border-edge bg-surface px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,transform,box-shadow] duration-150 hover:border-cyan/70 hover:bg-raised active:translate-y-px disabled:opacity-45 disabled:hover:border-edge disabled:hover:bg-surface disabled:active:translate-y-0; }
-  .btn-primary { @apply border-cyan bg-cyan text-ink font-semibold shadow-[0_0_18px_-6px_var(--color-cyan)] hover:bg-cyan hover:border-text hover:shadow-[0_0_22px_-4px_var(--color-cyan)] disabled:hover:bg-cyan disabled:shadow-none; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,transform,box-shadow] duration-200 hover:-translate-y-px hover:border-edge hover:bg-raised active:translate-y-0 active:scale-[0.97] disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:bg-surface disabled:active:scale-100; }
+  .btn svg { @apply transition-transform duration-200; }
+  .btn:hover:not(:disabled) svg { transform: scale(1.14); }
+  .btn-primary { @apply border-cyan bg-cyan text-ink font-semibold hover:bg-cyan hover:border-cyan hover:shadow-[0_6px_24px_-8px_var(--color-cyan)] disabled:hover:bg-cyan disabled:hover:shadow-none; }
   .btn-icon { @apply p-2; }
-  .field { @apply w-full rounded-md border border-edge bg-deep px-3 py-1.5 text-sm placeholder:text-muted transition-colors hover:border-cyan/60; }
-  .ident { @apply font-mono text-[0.95rem] tabular-nums; }
+  .btn[data-busy="true"]::after { content: ""; width: 0.85rem; height: 0.85rem; border-radius: 999px; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite; }
+  .field { @apply w-full rounded-full border border-line bg-deep px-3.5 py-1.5 text-sm placeholder:text-muted transition-colors hover:border-edge focus:border-cyan/60; }
+  textarea.field { @apply rounded-xl; }
+  .ident { @apply font-mono text-[0.86rem] tabular-nums; }
   .muted { @apply text-muted; }
-  .panel { @apply rounded-lg border border-line bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.4),0_12px_28px_-22px_rgb(0_0_0/0.9)]; }
-  .panel-head { @apply flex flex-wrap items-center gap-2 border-b border-line px-4 py-3; }
-  .lift { @apply transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-edge; }
+  .panel { @apply rounded-xl border border-line/70 bg-surface; }
+  .panel-head { @apply flex flex-wrap items-center gap-2 px-4 py-3; }
+  .lift { @apply transition-[transform,border-color,background-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-edge hover:shadow-[0_18px_30px_-22px_black]; }
   .data-table { @apply w-full border-collapse text-left text-sm; }
-  .data-table th { @apply sticky top-0 z-10 bg-surface border-b border-line px-3 py-2.5 font-medium text-muted whitespace-nowrap; }
-  .data-table td { @apply border-b border-line/70 px-3 py-2.5 align-top; }
-  .data-table tbody tr { @apply transition-colors; }
-  .data-table tbody tr:hover { @apply bg-raised/50; }
+  .data-table th { @apply bg-deep px-4 py-2.5 text-xs font-medium text-muted whitespace-nowrap; }
+  .data-table td { @apply border-b border-line/60 px-4 py-3 align-middle; }
+  .data-table tbody tr { @apply transition-colors duration-200; }
+  .data-table tbody tr:hover { @apply bg-raised/60; }
+  .data-table tbody tr:last-child td { @apply border-b-0; }
   .data-table tbody tr[data-selectable] { @apply cursor-pointer; }
-  .data-table tbody tr[aria-selected="true"] { @apply bg-raised shadow-[inset_3px_0_0_var(--color-cyan)]; }
+  .data-table tbody tr[aria-selected="true"] { @apply bg-raised shadow-[inset_2px_0_0_var(--color-cyan)]; }
   .sort { @apply inline-flex items-center gap-1 font-medium hover:text-text; }
   .hatched { background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgb(157 176 204 / 0.35) 4px 5px); }
-  .gridded { background-image: linear-gradient(rgb(96 165 250 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(96 165 250 / 0.07) 1px, transparent 1px); background-size: 32px 32px; }
+  .gridded { background-image: linear-gradient(rgb(148 163 184 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(148 163 184 / 0.07) 1px, transparent 1px); background-size: 36px 36px; }
+  .wave { transform-box: fill-box; transform-origin: center; animation: wave 4.8s ease-out infinite; }
+  .pulse { transform-box: fill-box; transform-origin: center; animation: pulse-ring 2.2s ease-out infinite; }
+  .spin { transform-box: fill-box; transform-origin: center; animation: spin 14s linear infinite; }
+  .sweep { animation: spin 3s linear infinite; }
   .skeleton { @apply rounded-md bg-raised; animation: shimmer 1.4s ease-in-out infinite; }
   .enter { animation: rise 0.22s ease-out both; }
   .stagger > * { animation: rise 0.3s ease-out both; }
@@ -90,6 +100,7 @@
   .slide-in { animation: slide 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .grow-x { transform-origin: left; animation: grow-x 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .grow-y { transform-origin: bottom; transform-box: fill-box; animation: grow-y 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .dot { transform-box: fill-box; transform-origin: center; animation: pop 0.45s ease-out both; }
   .working { animation: travel 1.3s ease-in-out infinite; }
 }
 
@@ -98,6 +109,9 @@
 @keyframes pop { from { opacity: 0.4; transform: scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes wave { 0% { opacity: 0.55; transform: scale(0.45); } 80%, 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes pulse-ring { 0% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }
+@keyframes spin { to { transform: rotate(360deg); } }
 @keyframes shimmer { 50% { opacity: 0.45; } }
 @keyframes travel { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 

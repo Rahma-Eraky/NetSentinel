@@ -1,17 +1,14 @@
 import { ArrowDown, ArrowUp, ExternalLink, FileSearch, Lightbulb, Search, ShieldQuestion, Wrench } from "lucide-react";
-import { useState } from "react";
-import { Donut } from "../design/charts";
-import { PageHeader } from "../design/layout";
-import { Empty, GradeMark, LEVEL_COLOR, LevelMark, Notice } from "../design/marks";
+import { motion } from "motion/react";
+import { useState, type ReactNode } from "react";
+import { PageHeader, Segmented } from "../design/layout";
+import { Collapse, Count, Drawer, EASE } from "../design/motion";
+import { GradeMark, LEVEL_COLOR, LevelMark, Notice } from "../design/marks";
 import { GRADE_LABEL, GRADE_MEANING, LEVEL_LABEL, plural, priorityBand } from "../format";
 import type { Finding, Grade, ScanDetail } from "../types";
 
 const SEVERITIES = ["critical", "high", "medium", "low", "unassessed"] as const;
-const GRADES: { key: Grade; note: string; edge: string }[] = [
-  { key: "confirmed", note: "Observed by a check", edge: "border-t-ok border-solid" },
-  { key: "version_match", note: "Version listed as affected", edge: "border-t-cyan border-dashed" },
-  { key: "possible", note: "Weak match, verify first", edge: "border-t-muted border-dotted" },
-];
+const PAGE = 30;
 
 function effect(value: string): number {
   return Math.min(100, Math.abs(parseFloat(value.replace(/[^\d.-]/g, "")) || 0) * 10);
@@ -19,69 +16,67 @@ function effect(value: string): number {
 
 function Investigation({ finding, onDevice }: { finding: Finding; onDevice: (assetId: number) => void }) {
   return (
-    <article key={finding.id} className="enter space-y-5 p-5">
-      <header className="rounded-lg border border-line border-l-4 bg-deep p-4" style={{ borderLeftColor: LEVEL_COLOR[finding.severity] }}>
-        <h2 className="text-xl">{finding.title}</h2>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <span className="inline-flex items-center gap-2"><span className="muted">Severity</span><LevelMark level={finding.severity} /></span>
+    <article key={finding.id} className="stagger space-y-4 p-5">
+      <header>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          <LevelMark level={finding.severity} />
           <GradeMark grade={finding.grade} />
-          {finding.kev && <span className="rounded-md border border-critical bg-critical/10 px-2 text-rose">Exploited in the wild (CISA KEV)</span>}
-          <button className="ident text-cyan underline underline-offset-4" onClick={() => onDevice(finding.asset_id)}>
-            {finding.ip}{finding.port ? ` ${finding.protocol}/${finding.port}` : ""}
-          </button>
+          {finding.kev && <span className="rounded-full border border-critical bg-critical/10 px-2.5 text-xs leading-5 text-rose">Exploited in the wild (CISA KEV)</span>}
         </div>
+        <h2 className="mt-3 !text-xl">{finding.title}</h2>
+        <button className="ident mt-1 text-cyan underline underline-offset-4" onClick={() => onDevice(finding.asset_id)}>
+          {finding.ip}{finding.port ? ` ${finding.protocol}/${finding.port}` : ""}
+        </button>
         <p className="muted mt-2 text-sm">{GRADE_MEANING[finding.grade]}</p>
       </header>
       <section>
-        <h3 className="flex items-center gap-2"><ShieldQuestion size={16} aria-hidden className="text-cyan" />What it is</h3>
-        <p className="mt-1 max-w-prose">{finding.description}</p>
-      </section>
-      <section>
         <h3 className="flex items-center gap-2"><Lightbulb size={16} aria-hidden className="text-medium" />Why it matters</h3>
-        <p className="mt-1 max-w-prose">{finding.why}</p>
+        <p className="mt-1 text-sm">{finding.why}</p>
         {finding.cia.length > 0 && (
           <ul aria-label="Affects" className="mt-2 flex flex-wrap gap-2 text-xs">
-            {finding.cia.map((c) => <li key={c} className="rounded-md border border-edge px-2 py-0.5">Affects {c.toLowerCase()}</li>)}
+            {finding.cia.map((c) => <li key={c} className="rounded-full border border-line px-2.5 py-0.5">Affects {c.toLowerCase()}</li>)}
           </ul>
         )}
       </section>
-      <section className="rounded-lg border border-ok/40 bg-ok/8 p-4">
+      <section className="rounded-xl border border-ok/35 bg-ok/8 p-4">
         <h3 className="flex items-center gap-2"><Wrench size={16} aria-hidden className="text-ok" />What to do</h3>
-        <p className="mt-1 max-w-prose">{finding.remediation}</p>
-        <p className="muted mt-1 text-sm">NetSentinel does not change the target. Apply the fix, then scan again and compare.</p>
+        <p className="mt-1 text-sm">{finding.remediation}</p>
+        <p className="muted mt-1 text-xs">NetSentinel does not change the target. Apply the fix, then scan again and compare.</p>
       </section>
-      <section>
-        <h3>Priority score <span className="ident text-cyan">{finding.score === null ? "unassessed" : finding.score.toFixed(1)}</span></h3>
-        <ul className="mt-2 space-y-2">
-          {finding.score_parts.map((part) => (
-            <li key={part.factor} className="text-sm">
-              <span className="flex justify-between gap-3"><span>{part.factor}</span><span className="ident shrink-0">{part.effect}</span></span>
-              <span aria-hidden className="mt-1 block h-1.5 rounded-full bg-deep"><span className="grow-x block h-full rounded-full bg-cyan/80" style={{ width: `${effect(part.effect)}%` }} /></span>
-            </li>
-          ))}
-        </ul>
-        {finding.cvss_vector && <p className="ident muted mt-2 break-all text-xs">{finding.cvss_vector}</p>}
-      </section>
-      <section>
-        <h3 className="flex items-center gap-2"><FileSearch size={16} aria-hidden className="text-cyan" />Evidence</h3>
-        <dl className="mt-2 space-y-2">
-          {finding.evidence.map((e, i) => (
-            <div key={i} className="rounded-md border border-line bg-deep p-3">
-              <dt className="muted text-xs">{e.source}</dt>
-              <dd className="ident mt-1 whitespace-pre-wrap break-all">{e.detail}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      {finding.references.length > 0 && (
-        <section>
-          <h3>References</h3>
-          <ul className="mt-1 space-y-1">
-            {finding.cve_id && <Reference url={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(finding.cve_id)}`} />}
-            {finding.references.map((url) => <Reference key={url} url={url} />)}
+      <div className="divide-y divide-line border-y border-line">
+        <Collapse title={<span className="flex items-center gap-2"><ShieldQuestion size={16} aria-hidden className="text-cyan" />What it is</span>}>
+          <p className="text-sm">{finding.description}</p>
+        </Collapse>
+        <Collapse open title={<span className="flex items-center gap-2"><FileSearch size={16} aria-hidden className="text-cyan" />Evidence</span>}>
+          <dl className="space-y-2">
+            {finding.evidence.map((e, i) => (
+              <div key={i} className="rounded-xl bg-ink p-3">
+                <dt className="muted text-xs">{e.source}</dt>
+                <dd className="ident mt-1 whitespace-pre-wrap break-all">{e.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </Collapse>
+        <Collapse title="Priority score" meta={finding.score === null ? "unassessed" : finding.score.toFixed(1)}>
+          <ul className="space-y-2">
+            {finding.score_parts.map((part) => (
+              <li key={part.factor} className="text-sm">
+                <span className="flex justify-between gap-3"><span>{part.factor}</span><span className="ident shrink-0">{part.effect}</span></span>
+                <span aria-hidden className="mt-1 block h-1.5 rounded-full bg-ink"><span className="grow-x block h-full rounded-full bg-cyan/80" style={{ width: `${effect(part.effect)}%` }} /></span>
+              </li>
+            ))}
           </ul>
-        </section>
-      )}
+          {finding.cvss_vector && <p className="ident muted mt-2 break-all !text-xs">{finding.cvss_vector}</p>}
+        </Collapse>
+        {finding.references.length > 0 && (
+          <Collapse title="References" meta={finding.references.length + (finding.cve_id ? 1 : 0)}>
+            <ul className="space-y-1">
+              {finding.cve_id && <Reference url={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(finding.cve_id)}`} />}
+              {finding.references.map((url) => <Reference key={url} url={url} />)}
+            </ul>
+          </Collapse>
+        )}
+      </div>
     </article>
   );
 }
@@ -109,21 +104,25 @@ const SORTS: Record<Column, (a: Finding, b: Finding) => number> = {
 interface Props {
   detail: ScanDetail;
   selected: number | null;
-  onSelect: (id: number) => void;
+  onSelect: (id: number | null) => void;
   onDevice: (assetId: number) => void;
+  sources?: ReactNode;
 }
 
-export function FindingsView({ detail, selected, onSelect, onDevice }: Props) {
+export function FindingsView({ detail, selected, onSelect, onDevice, sources }: Props) {
   const [severity, setSeverity] = useState("");
   const [grade, setGrade] = useState("");
   const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(PAGE);
   const [sort, setSort] = useState<{ by: Column; up: boolean } | null>(null);
   const matching = detail.findings.filter(
     (f) => (!severity || f.severity === severity) && (!grade || f.grade === grade) && `${f.title} ${f.ip}`.toLowerCase().includes(query.toLowerCase()),
   );
   const shown = sort ? [...matching].sort((a, b) => (sort.up ? 1 : -1) * SORTS[sort.by](a, b)) : matching;
-  const active = shown.find((f) => f.id === selected) ?? shown[0];
+  const active = detail.findings.find((f) => f.id === selected);
   const gaps = [...detail.coverage.failed, ...detail.coverage.unmatched];
+  const total = detail.findings.length;
+  const examined = total > 0 || detail.hosts.some((h) => h.enumerated);
 
   const heading = (by: Column, text: string) => (
     <th aria-sort={sort?.by === by ? (sort.up ? "ascending" : "descending") : undefined}>
@@ -135,66 +134,82 @@ export function FindingsView({ detail, selected, onSelect, onDevice }: Props) {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-auto" tabIndex={0}>
-      <PageHeader title="Findings" description={`Weaknesses recorded by scan ${detail.scan.id}, graded by how strong the evidence is`} />
-      <section aria-label="Finding summary" className="stagger grid shrink-0 gap-2 px-4 pb-2 sm:grid-cols-3 lg:grid-cols-[minmax(17rem,1.4fr)_repeat(3,minmax(0,1fr))] lg:px-6">
-        <div className="panel px-3 py-1.5 sm:col-span-3 lg:col-span-1">
-          <Donut caption="findings" active={severity} onPick={setSeverity} slices={SEVERITIES.map((s) => ({ key: s, label: LEVEL_LABEL[s], color: LEVEL_COLOR[s], value: detail.findings.filter((f) => f.severity === s).length }))} />
-        </div>
-        {GRADES.map((g) => (
-          <button key={g.key} aria-pressed={grade === g.key} onClick={() => setGrade(grade === g.key ? "" : g.key)} className={`panel lift border-t-4 px-3 py-1.5 text-left ${g.edge} ${grade === g.key ? "bg-raised ring-1 ring-cyan" : ""}`}>
-            <span className="flex items-baseline gap-2"><span className="text-2xl font-semibold tabular-nums">{detail.findings.filter((f) => f.grade === g.key).length}</span><span className="font-medium">{GRADE_LABEL[g.key]}</span></span>
-            <span className="muted block text-xs">{g.note}</span>
-          </button>
-        ))}
-      </section>
-      <div className="grid min-h-[38rem] flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(20rem,1fr)_minmax(22rem,1fr)] gap-3 px-4 pb-3 lg:min-h-[30rem] lg:grid-cols-[minmax(25rem,48%)_minmax(0,1fr)] lg:grid-rows-1 lg:px-6">
-        <section aria-label="Findings list" className="panel flex min-h-0 flex-col overflow-hidden">
+    <div>
+      <PageHeader title="Findings" description={`Scan ${detail.scan.id}`}>{sources}</PageHeader>
+      <div className="space-y-3 px-4 pb-6 lg:px-6">
+        <section aria-label="Finding summary" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {SEVERITIES.map((key, index) => {
+            const count = detail.findings.filter((f) => f.severity === key).length;
+            const on = severity === key;
+            return (
+              <motion.button
+                key={key}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05, duration: 0.4, ease: EASE }}
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.97 }}
+                aria-pressed={on}
+                onClick={() => setSeverity(on ? "" : key)}
+                className={`relative overflow-hidden rounded-xl border bg-surface px-4 py-3 text-left transition-colors ${on ? "" : "border-line/70 hover:border-edge"}`}
+                style={on ? { borderColor: LEVEL_COLOR[key], boxShadow: `0 10px 30px -18px ${LEVEL_COLOR[key]}` } : undefined}
+              >
+                <span className="muted flex items-center gap-2 text-xs"><span aria-hidden className="size-2 rounded-full" style={{ background: LEVEL_COLOR[key] }} />{LEVEL_LABEL[key]}</span>
+                <span className="mt-1 block text-3xl font-medium leading-8 tabular-nums">{examined ? <Count value={count} /> : <span className="text-lg">not checked</span>}</span>
+                <span aria-hidden className="mt-2 block h-1 rounded-full bg-ink">
+                  <motion.span className="block h-full rounded-full" style={{ background: LEVEL_COLOR[key] }} initial={{ width: 0 }} animate={{ width: `${total ? (count / total) * 100 : 0}%` }} transition={{ duration: 0.8, ease: EASE, delay: 0.15 }} />
+                </span>
+              </motion.button>
+            );
+          })}
+        </section>
+
+        {!detail.coverage.enabled && <Notice tone="warning">CVE lookup was off for this scan. Only rule checks are listed.</Notice>}
+
+        <section aria-label="Findings list" className="panel overflow-hidden">
           <div className="panel-head">
-            <h2>{plural(shown.length, "finding")}</h2>
+            <h2 className="mr-1 !text-base">{plural(shown.length, "finding")}</h2>
+            <Segmented label="Filter by evidence grade" value={grade} onChange={(v) => { setGrade(v); setLimit(PAGE); }} items={[["", "All"], ...(["confirmed", "version_match", "possible"] as const).map((g) => [g, GRADE_LABEL[g], undefined, detail.findings.filter((f) => f.grade === g).length] as [string, string, undefined, number])]} />
             <label className="relative ml-auto">
-              <Search size={14} aria-hidden className="muted absolute left-2.5 top-2.5" />
-              <input className="field w-48 pl-8" type="search" aria-label="Search findings" placeholder="CVE, software, address" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <Search size={14} aria-hidden className="muted absolute left-3 top-2.5" />
+              <input className="field w-60 pl-8" type="search" aria-label="Search findings" placeholder="CVE, software, address" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }} />
             </label>
-            <select className="field w-auto" aria-label="Filter by severity" value={severity} onChange={(e) => setSeverity(e.target.value)}>
-              <option value="">All severities</option>
-              {SEVERITIES.map((s) => <option key={s} value={s}>{LEVEL_LABEL[s]}</option>)}
-            </select>
-            <select className="field w-auto" aria-label="Filter by evidence grade" value={grade} onChange={(e) => setGrade(e.target.value)}>
-              <option value="">All grades</option>
-              {Object.entries(GRADE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
           </div>
-          <div tabIndex={0} className="min-h-0 flex-1 overflow-auto">
-            {!detail.coverage.enabled && <div className="p-3"><Notice tone="warning">CVE lookup was off for this scan. Only rule checks are listed.</Notice></div>}
+          <div tabIndex={0} className="overflow-x-auto">
             <table className="data-table">
               <thead><tr>{heading("score", "Priority")}{heading("title", "Finding")}{heading("where", "Where")}{heading("grade", "Grade")}</tr></thead>
-              <tbody key={`${severity}-${grade}`} className="enter">
-                {shown.map((f) => (
-                  <tr key={f.id} data-selectable aria-selected={f.id === active?.id} onClick={() => onSelect(f.id)}>
-                    <td><LevelMark level={priorityBand(f.score)} score={f.score} label={false} /></td>
-                    <td><button className="text-left">{f.title}</button>{f.kev && <span className="mt-1 block w-fit rounded-sm border-l-2 border-critical pl-1.5 text-xs">CISA KEV</span>}</td>
-                    <td className="ident whitespace-nowrap">{f.ip}{f.port ? `:${f.port}` : ""}</td>
-                    <td><GradeMark grade={f.grade} /></td>
+              <tbody key={`${severity}-${grade}`} className="stagger">
+                {shown.slice(0, limit).map((f) => (
+                  <tr key={f.id} data-selectable aria-selected={f.id === selected} onClick={() => onSelect(f.id)}>
+                    <td className="w-px"><LevelMark level={priorityBand(f.score)} score={f.score} label={false} /></td>
+                    <td><button className="text-left font-medium">{f.title}</button>{f.kev && <span className="ml-2 rounded-full border border-critical/70 px-2 text-xs text-rose">CISA KEV</span>}</td>
+                    <td className="ident muted whitespace-nowrap">{f.ip}{f.port ? `:${f.port}` : ""}</td>
+                    <td className="w-px"><GradeMark grade={f.grade} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {shown.length === 0 && <p className="muted p-4">{detail.findings.length ? "No finding matches these filters." : "No findings for what was checked. That is not proof the devices are safe."}</p>}
-            {gaps.length > 0 && (
-              <details className="border-t border-line p-3 text-sm">
-                <summary className="font-medium">{plural(gaps.length, "service")} could not be checked against NVD</summary>
-                <ul className="mt-2 space-y-1">
-                  {gaps.map((g, i) => (
-                    <li key={i}><span className="ident">{g.where}</span> {g.software}: <span className="muted">{g.reason}</span></li>
-                  ))}
-                </ul>
-              </details>
-            )}
           </div>
+          {shown.length === 0 && <p className="muted p-5">{total ? "No finding matches these filters." : "No findings for what was checked. That is not proof the devices are safe."}</p>}
+          {shown.length > limit && (
+            <div className="border-t border-line p-3 text-center">
+              <button className="btn" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, shown.length - limit)} more of {shown.length - limit}</button>
+            </div>
+          )}
+          {gaps.length > 0 && (
+            <Collapse title={<span className="text-sm">{plural(gaps.length, "service")} could not be checked against NVD</span>} className="border-t border-line px-4">
+              <ul className="space-y-1 text-sm">
+                {gaps.map((g, i) => (
+                  <li key={i}><span className="ident">{g.where}</span> {g.software}: <span className="muted">{g.reason}</span></li>
+                ))}
+              </ul>
+            </Collapse>
+          )}
         </section>
-        <div tabIndex={0} className="panel min-h-0 overflow-auto">{active ? <Investigation finding={active} onDevice={onDevice} /> : <Empty title="Nothing selected">Choose a finding to see its evidence.</Empty>}</div>
       </div>
+      <Drawer open={Boolean(active)} onClose={() => onSelect(null)} label="Finding details">
+        {active && <Investigation key={active.id} finding={active} onDevice={onDevice} />}
+      </Drawer>
     </div>
   );
 }

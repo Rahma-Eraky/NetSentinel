@@ -17,6 +17,7 @@ async function openDemo(page: Page) {
   await expect(page.getByTestId("topology")).toBeVisible();
 }
 
+const history = (page: Page) => page.getByRole("button", { name: /^Scan history/ });
 const view = (page: Page, name: string) => page.getByRole("navigation", { name: "Views" }).getByRole("button", { name: new RegExp(`^${name}`) });
 
 test("a tab without the token cannot read anything", async ({ page, request }) => {
@@ -41,9 +42,7 @@ test("the chart renders and can be driven from the keyboard", async ({ page }) =
 
 test("clicking a node opens its evidence, ports and findings", async ({ page }) => {
   await openDemo(page);
-  await page.waitForTimeout(400);
-  const point = await page.evaluate(() => (window as any).netsentinelChart.nodes("node.host.role-server")[0].renderedPosition());
-  await page.getByTestId("topology").click({ position: point });
+  await page.locator('[data-node][data-role="server"]').first().click();
   const panel = page.getByRole("complementary", { name: /Device 10\.77\.0\./ });
   await expect(panel.getByText("How it was found")).toBeVisible();
   await panel.getByRole("tab", { name: "Ports" }).click();
@@ -68,9 +67,11 @@ test("a silent host is shown as found by ARP only", async ({ page }) => {
 
 test("findings can be investigated with evidence and remediation", async ({ page }) => {
   await openDemo(page);
+  await history(page).click();
   await page.getByRole("button", { name: /Scan 1, standard/ }).click();
   await view(page, "Findings").click();
   await page.getByRole("searchbox", { name: "Search findings" }).fill("vsftpd");
+  await page.getByRole("button", { name: "CVE-2011-2523 in vsftpd 2.3.4" }).click();
   const article = page.getByRole("article");
   await expect(article.getByRole("heading", { name: "CVE-2011-2523 in vsftpd 2.3.4" })).toBeVisible();
   for (const heading of ["Why it matters", "What to do", "Evidence", "References"]) await expect(article.getByRole("heading", { name: heading })).toBeVisible();
@@ -135,7 +136,10 @@ test("the phone layout starts with the table and keeps every view reachable", as
   await page.goto(`/#token=${token()}`);
   await page.getByRole("button", { name: "Demo", exact: true }).click();
   await expect(page.getByRole("table")).toBeVisible();
-  await expect(view(page, "Learn")).toBeInViewport();
+  await expect(view(page, "Activity log")).toBeInViewport();
+  await page.getByRole("button", { name: "Reading the results" }).click();
+  await expect(page.getByRole("button", { name: "Silence is not absence" })).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 

@@ -1,6 +1,7 @@
-import { BookOpen, ChevronDown, GraduationCap, Radar, Scale, Search, ShieldAlert, AudioWaveform } from "lucide-react";
+import { BookOpen, GraduationCap, Radar, Scale, Search, ShieldAlert, AudioWaveform } from "lucide-react";
 import { useState } from "react";
-import { PageHeader, Segmented } from "../design/layout";
+import { Segmented } from "../design/layout";
+import { Collapse } from "../design/motion";
 import { Empty } from "../design/marks";
 
 const LESSONS: { topic: string; title: string; body: string; source: string; course: boolean }[] = [
@@ -26,45 +27,37 @@ export function LearnView() {
   const needle = query.trim().toLowerCase();
   const shown = LESSONS.filter((l) => (topic === "All" || l.topic === topic) && `${l.title} ${l.body} ${l.source}`.toLowerCase().includes(needle));
   return (
-    <div tabIndex={0} className="h-full overflow-auto">
-      <PageHeader title="Reading the results" description="Each note says whether it comes from the course materials or from outside technical documentation">
-        <label className="relative">
-          <Search size={14} aria-hidden className="muted absolute left-2.5 top-2.5" />
-          <input className="field w-60 pl-8" type="search" aria-label="Search notes" placeholder="Search the notes" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-      </PageHeader>
-      <div className="max-w-6xl space-y-4 px-4 pb-6 lg:px-6">
-        <div tabIndex={0} className="max-w-full overflow-x-auto">
-          <div className="w-fit">
-            <Segmented label="Topic" value={topic} onChange={setTopic} items={[["All", "All"], ...Object.keys(TOPICS).map((t) => [t, t] as [string, string])]} />
-          </div>
-        </div>
-        {shown.length === 0 && <Empty title="No note matches" icon={BookOpen}>Try another word, or choose All.</Empty>}
-        {Object.entries(TOPICS).map(([name, Icon]) => {
-          const lessons = shown.filter((l) => l.topic === name);
-          if (!lessons.length) return null;
-          return (
-            <section key={name}>
-              <h2 className="mb-2 flex items-center gap-2"><Icon size={18} aria-hidden className="text-cyan" />{name}</h2>
-              <div className="stagger grid items-start gap-2 lg:grid-cols-2">
-                {lessons.map((lesson) => (
-                  <details key={lesson.title} open={Boolean(needle) || undefined} className="group panel lift p-4">
-                    <summary className="flex list-none items-center gap-3 font-semibold">
-                      <span className="flex-1">{lesson.title}</span>
-                      <ChevronDown size={16} aria-hidden className="muted transition-transform group-open:rotate-180" />
-                    </summary>
-                    <p className="enter mt-2">{lesson.body}</p>
-                    <p className={`mt-3 flex items-start gap-2 text-xs ${lesson.course ? "text-ok" : "text-lilac"}`}>
-                      {lesson.course ? <GraduationCap size={14} aria-hidden /> : <BookOpen size={14} aria-hidden />}
-                      {lesson.course ? "Course material: " : "Beyond the course: "}{lesson.source}
-                    </p>
-                  </details>
-                ))}
-              </div>
-            </section>
-          );
-        })}
+    <div className="space-y-4 p-5">
+      <div>
+        <h2>Reading the results</h2>
+        <p className="muted text-sm">Each note says whether it comes from the course materials or from outside technical documentation.</p>
       </div>
+      <label className="relative block">
+        <Search size={14} aria-hidden className="muted absolute left-3 top-2.5" />
+        <input className="field pl-8" type="search" aria-label="Search notes" placeholder="Search the notes" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </label>
+      <Segmented label="Topic" value={topic} onChange={setTopic} items={[["All", "All"], ...Object.keys(TOPICS).map((t) => [t, t] as [string, string])]} />
+      {shown.length === 0 && <Empty title="No note matches" icon={BookOpen}>Try another word, or choose All.</Empty>}
+      {Object.entries(TOPICS).map(([name, Icon]) => {
+        const lessons = shown.filter((l) => l.topic === name);
+        if (!lessons.length) return null;
+        return (
+          <section key={name}>
+            <h3 className="muted mb-2 flex items-center gap-2 !text-sm"><Icon size={15} aria-hidden className="text-cyan" />{name}</h3>
+            <div className="space-y-2">
+              {lessons.map((lesson) => (
+                <Collapse key={`${lesson.title}-${Boolean(needle)}`} open={Boolean(needle)} title={<span className="text-sm">{lesson.title}</span>} className="panel px-4 py-1">
+                  <p className="text-sm">{lesson.body}</p>
+                  <p className={`mt-3 flex items-start gap-2 text-xs ${lesson.course ? "text-ok" : "text-lilac"}`}>
+                    {lesson.course ? <GraduationCap size={14} aria-hidden /> : <BookOpen size={14} aria-hidden />}
+                    {lesson.course ? "Course material: " : "Beyond the course: "}{lesson.source}
+                  </p>
+                </Collapse>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

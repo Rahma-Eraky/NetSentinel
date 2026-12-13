@@ -15,9 +15,9 @@
 | Capture import and traffic rules | `docs/evaluation/app-import.txt`, `screens/` |
 | Anomaly detectors, measured twice | `docs/evaluation/results.md`, `docs/evaluation/v2/holdout.md` |
 
-Automated tests on this date: 187 backend, 17 frontend, 22 browser, all passing.
+Automated tests on this date: 187 backend, 17 frontend, 26 browser, all passing.
 
-The interface was redesigned after the validation run. The redesign changed `frontend/` only. Screenshots of every page before and after are in `docs/redesign/`, and the screenshots under `docs/validation/` and `docs/evaluation/` show the earlier interface.
+The interface was redesigned after the validation run. The redesign changed `frontend/` only. Screenshots are in `docs/redesign/` (`original`, the first redesign `navy`, and `current`), and the screenshots under `docs/validation/` and `docs/evaluation/` show the earlier interface.
 
 All validation paths without a folder are under `docs/validation/2026-12-13/`.
 

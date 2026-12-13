@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { api, useResource } from "../api";
 import { PageHeader, Segmented } from "../design/layout";
 import { Empty, Loading, Notice } from "../design/marks";
+import { toast } from "../design/motion";
 import { plural, when } from "../format";
 import type { AuditEntry, Space } from "../types";
 
@@ -25,9 +26,9 @@ export function LogView({ space }: { space: Space }) {
   const shown = entries.filter((e) => (outcome === "all" || e.outcome === outcome) && `${e.action} ${e.target} ${describe(e).join(" ")}`.toLowerCase().includes(query.toLowerCase()));
 
   return (
-    <div tabIndex={0} className="h-full overflow-auto">
-      <PageHeader title="Activity log" description="Scope changes, scan requests, refusals and exports, as recorded">
-        <button className="btn" onClick={() => api.download(`/${space}/audit.md`, "activity-log.md").catch((e: Error) => setError(e.message))}>
+    <div>
+      <PageHeader title="Activity log">
+        <button className="btn" onClick={() => api.download(`/${space}/audit.md`, "activity-log.md").then(() => toast("Saved activity-log.md to your downloads"), (e: Error) => setError(e.message))}>
           <Download size={14} />Export as Markdown
         </button>
       </PageHeader>
@@ -48,8 +49,8 @@ export function LogView({ space }: { space: Space }) {
             </div>
             <div tabIndex={0} className="overflow-x-auto">
               <table className="data-table">
-                <thead><tr><th>Time</th><th>Action</th><th>Target</th><th>Result</th><th>Detail</th></tr></thead>
-                <tbody>
+                <thead><tr><th>Action</th><th>Time</th><th>Target</th><th>Result</th><th>Detail</th></tr></thead>
+                <tbody className="stagger" key={`${outcome}-${query}`}>
                   {shown.map((e) => {
                     const Icon = ICONS[e.action.split(".")[0]] ?? ScrollText;
                     const Kind = e.action.endsWith("delete") ? Trash2 : Icon;
@@ -57,10 +58,16 @@ export function LogView({ space }: { space: Space }) {
                     return (
                       <Fragment key={e.id}>
                         <tr>
-                          <td className="whitespace-nowrap">{when(e.at)}</td>
-                          <td className="ident whitespace-nowrap"><span className="flex items-center gap-2"><Kind size={15} aria-hidden className="text-cyan" />{e.action}</span></td>
+                          <td className="ident relative whitespace-nowrap">
+                            <span aria-hidden className="absolute bottom-0 left-[1.95rem] top-0 w-px bg-line" />
+                            <span className="flex items-center gap-3">
+                              <span aria-hidden className={`relative flex size-8 items-center justify-center rounded-full border bg-deep ${e.outcome === "refused" ? "border-high text-high" : e.outcome === "failed" ? "border-critical text-rose" : "border-edge text-cyan"}`}><Kind size={14} /></span>
+                              {e.action}
+                            </span>
+                          </td>
+                          <td className="muted whitespace-nowrap">{when(e.at)}</td>
                           <td className="ident whitespace-nowrap">{e.target}</td>
-                          <td><span className={`rounded-md border px-2 py-0.5 text-xs ${TONE[e.outcome] ?? "border-edge"}`}>{e.outcome}</span></td>
+                          <td><span className={`rounded-full border px-2.5 py-0.5 text-xs ${TONE[e.outcome] ?? "border-edge"}`}>{e.outcome}</span></td>
                           <td>
                             {detail.length > 0 && (
                               <button className="flex items-center gap-1 text-sm text-cyan" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
@@ -72,7 +79,7 @@ export function LogView({ space }: { space: Space }) {
                         </tr>
                         {open === e.id && (
                           <tr>
-                            <td colSpan={5} className="bg-deep">
+                            <td colSpan={5} className="bg-ink">
                               <dl className="enter grid grid-cols-[minmax(0,10rem)_1fr] gap-x-3 gap-y-1 text-sm">
                                 {detail.map(([k, v]) => <div key={k} className="contents"><dt className="muted">{k}</dt><dd className="ident break-all">{v}</dd></div>)}
                               </dl>
