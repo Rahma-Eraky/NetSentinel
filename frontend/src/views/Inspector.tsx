@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, useResource } from "../api";
 import { Tabs } from "../design/layout";
 import { Collapse } from "../design/motion";
+import { Select } from "../design/select";
 import { GradeMark, LevelMark, Loading, Notice } from "../design/marks";
 import { when , priorityBand } from "../format";
 import type { Finding, Host, Observation, Space } from "../types";
@@ -49,7 +50,7 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
       <header className="p-4 pb-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span aria-hidden className="flex size-11 items-center justify-center rounded-full border border-cyan/40 bg-deep text-cyan"><RoleIcon size={20} /></span>
+            <span aria-hidden className="flex size-11 items-center justify-center rounded-xl border border-cyan/40 bg-deep text-cyan"><RoleIcon size={20} /></span>
             <h2 className="ident !text-xl">{host.ip}</h2>
           </div>
           <button className="btn btn-icon" onClick={onClose} aria-label="Close device panel"><X size={16} /></button>
@@ -58,8 +59,8 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
         <div className="mt-2"><LevelMark level={host.risk.level} score={host.risk.score} /></div>
       </header>
 
-      <div className="px-3">
-        <Tabs label="Device details" value={tab} onChange={setTab} items={TABS.map((name) => [name, name === "Findings" && findings.length > 0 ? `${name} ${findings.length}` : name])} />
+      <div className="px-2 [&_[role=tab]]:flex-1 [&_[role=tab]]:px-1.5">
+        <Tabs label="Device details" value={tab} onChange={setTab} items={TABS.map((name) => [name, name, undefined, name === "Findings" && findings.length > 0 ? findings.length : undefined] as [typeof name, string, undefined, number | undefined])} />
       </div>
 
       <div role="tabpanel" tabIndex={0} key={tab} className="enter min-h-0 flex-1 overflow-auto p-4 text-sm [overscroll-behavior:contain]">
@@ -110,14 +111,10 @@ export function Inspector({ space, host, findings, onClose, onChanged, onFinding
                   <button className="btn">Save name</button>
                 </span>
               </label>
-              <label className="block">
+              <div>
                 <span className="muted">Importance to you, used in priority scores</span>
-                <select className="field mt-1" value={host.importance} onChange={(e) => save({ importance: Number(e.target.value) })}>
-                  <option value={1}>Low, subtracts 1.0</option>
-                  <option value={2}>Normal</option>
-                  <option value={3}>High, adds 1.0</option>
-                </select>
-              </label>
+                <Select label="Importance" className="mt-1" value={String(host.importance)} onChange={(v) => save({ importance: Number(v) })} options={[{ value: "1", label: "Low, subtracts 1.0" }, { value: "2", label: "Normal" }, { value: "3", label: "High, adds 1.0" }]} />
+              </div>
               {error && <Notice tone="error">{error}</Notice>}
             </form>
             </Collapse>

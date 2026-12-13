@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
-import { EASE } from "./motion";
+import { useState } from "react";
+import { Count, EASE } from "./motion";
 
 export interface Slice {
   key: string;
@@ -8,52 +9,44 @@ export interface Slice {
   color: string;
 }
 
-export function Donut({ slices, caption, active, onPick }: { slices: Slice[]; caption: string; active?: string; onPick?: (key: string) => void }) {
+export function Donut({ slices, caption, active, onPick, className = "size-36" }: { slices: Slice[]; caption: string; active?: string; onPick?: (key: string) => void; className?: string }) {
+  const [hover, setHover] = useState("");
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   const round = 2 * Math.PI * 42;
+  const lit = slices.find((s) => s.key === (hover || active));
   let offset = 0;
   return (
-    <figure className="flex items-center gap-4">
-      <div className="relative size-24 shrink-0">
-        <svg viewBox="0 0 100 100" className="size-full -rotate-90" role="img" aria-label={`${caption}: ${slices.map((s) => `${s.value} ${s.label}`).join(", ")}`}>
-          <circle cx="50" cy="50" r="42" fill="none" stroke="#252a30" strokeWidth="11" />
-          {total > 0 && slices.filter((s) => s.value > 0).map((s) => {
-            const length = (s.value / total) * round;
-            const arc = (
-              <circle key={s.key} cx="50" cy="50" r="42" fill="none" stroke={s.color} strokeWidth={active === s.key ? 15 : 11} strokeDasharray={`${Math.max(length - 1.5, 0.5)} ${round}`} strokeDashoffset={-offset} className="transition-all duration-500">
-                <title>{`${s.label}: ${s.value}`}</title>
-              </circle>
-            );
-            offset += length;
-            return arc;
-          })}
-        </svg>
-        <div aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-semibold leading-none">{total}</span>
-          <span className="muted text-xs">{caption}</span>
-        </div>
-      </div>
-      <ul className="grid min-w-0 flex-1 text-xs">
-        {slices.map((s) => {
-          const body = (
-            <>
-              <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
-              <span className="min-w-0 flex-1 truncate text-left">{s.label}</span>
-              <span className="ident">{s.value}</span>
-            </>
-          );
+    <div className={`relative shrink-0 ${className}`}>
+      <svg viewBox="0 0 100 100" className="size-full -rotate-90 overflow-visible" role="img" aria-label={`${caption}: ${slices.map((s) => `${s.value} ${s.label}`).join(", ")}`}>
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#262c33" strokeWidth="10" />
+        {total > 0 && slices.filter((s) => s.value > 0).map((s) => {
+          const length = (s.value / total) * round;
+          const from = offset;
+          offset += length;
+          const on = lit?.key === s.key;
           return (
-            <li key={s.key}>
-              {onPick ? (
-                <button aria-pressed={active === s.key} onClick={() => onPick(active === s.key ? "" : s.key)} className={`flex w-full items-center gap-2 rounded-md px-2 hover:bg-raised ${active === s.key ? "bg-raised" : ""}`}>{body}</button>
-              ) : (
-                <span className="flex items-center gap-2 px-2">{body}</span>
-              )}
-            </li>
+            <motion.circle
+              key={s.key}
+              cx="50" cy="50" r="42" fill="none" stroke={s.color}
+              initial={{ strokeDasharray: `0 ${round}`, strokeDashoffset: 0, strokeWidth: 10 }}
+              animate={{ strokeDasharray: `${Math.max(length - 1.2, 0.6)} ${round}`, strokeDashoffset: -from, strokeWidth: on ? 15 : 10, opacity: lit && !on ? 0.32 : 1 }}
+              transition={{ duration: 0.7, ease: EASE }}
+              className={onPick ? "cursor-pointer" : ""}
+              style={on ? { filter: `drop-shadow(0 0 4px ${s.color})` } : undefined}
+              onPointerEnter={() => setHover(s.key)}
+              onPointerLeave={() => setHover("")}
+              onClick={() => onPick?.(active === s.key ? "" : s.key)}
+            >
+              <title>{`${s.label}: ${s.value}`}</title>
+            </motion.circle>
           );
         })}
-      </ul>
-    </figure>
+      </svg>
+      <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-2xl font-medium leading-none tabular-nums"><Count value={lit ? lit.value : total} /></span>
+        <span className="muted mt-0.5 text-xs">{lit ? lit.label.toLowerCase() : caption}</span>
+      </div>
+    </div>
   );
 }
 

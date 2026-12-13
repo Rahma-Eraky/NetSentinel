@@ -2,6 +2,7 @@ import { Check, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, useResource } from "../api";
 import { Notice } from "../design/marks";
+import { Select } from "../design/select";
 import type { Preflight, Scope, Status } from "../types";
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -34,11 +35,9 @@ export function ScopeDialog({ status, onClose, onCreated }: { status: Status; on
         <label className="block">Network in CIDR form<input name="cidr" className="field ident mt-1" required placeholder="192.168.56.0/24" />
           <span className="muted text-xs">Private addresses only, /{status.min_prefix} or smaller.</span>
         </label>
-        <label className="block">Interface
-          <select name="interface" className="field ident mt-1">
-            {status.interfaces.map((i) => <option key={i.name} value={i.name}>{i.name}{i.present ? (i.up ? ", up" : ", down") : ", not present"}</option>)}
-          </select>
-        </label>
+        <div>Interface
+          <Select name="interface" label="Interface" className="ident mt-1" options={status.interfaces.map((i) => ({ value: i.name, label: `${i.name}${i.present ? (i.up ? ", up" : ", down") : ", not present"}` }))} />
+        </div>
         <label className="block">Who authorised this assessment<textarea name="authorization_note" className="field mt-1" rows={3} required minLength={10} maxLength={500} placeholder="I own these virtual machines. Course lab, authorised for this term." /></label>
         {error && <Notice tone="error">{error}</Notice>}
         <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary">Register scope</button></div>

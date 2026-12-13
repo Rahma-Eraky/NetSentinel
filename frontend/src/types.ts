@@ -225,6 +225,8 @@ export interface Conversation {
   syn: number;
   accepted: number;
   refused: number;
+  first: string;
+  last: string;
 }
 
 export interface Endpoint {

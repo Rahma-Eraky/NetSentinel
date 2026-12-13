@@ -1,9 +1,12 @@
-import { Braces, Download, DoorOpen, MonitorSmartphone, ShieldAlert, Terminal } from "lucide-react";
-import { motion } from "motion/react";
+import { Braces, Check, Download } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { api } from "../api";
-import { PageHeader, Stat } from "../design/layout";
-import { Collapse, EASE, toast } from "../design/motion";
+import { Logo } from "../components/Logo";
+import { Donut } from "../design/charts";
+import { PageHeader } from "../design/layout";
+import { Select } from "../design/select";
+import { Collapse, Count, EASE, toast } from "../design/motion";
 import { LEVEL_COLOR, Notice } from "../design/marks";
 import { LEVEL_LABEL, plural, seconds, size, when } from "../format";
 import type { Scan, ScanDetail, Space } from "../types";
@@ -14,6 +17,7 @@ export function ReportsView({ space, scans, detail }: { space: Space; scans: Sca
   const [compareTo, setCompareTo] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [done, setDone] = useState("");
   const scan = detail.scan;
   const earlier = scans.filter((s) => s.status === "completed" && s.id < scan.id);
   const chosen = earlier.some((s) => String(s.id) === compareTo) ? compareTo : "";
@@ -21,11 +25,11 @@ export function ReportsView({ space, scans, detail }: { space: Space; scans: Sca
 
   const save = (path: string, name: string) => {
     setError("");
-    return api.download(path, name).then(() => toast(`Saved ${name} to your downloads`), (e: Error) => setError(e.message));
+    return api.download(path, name).then(() => { toast(`Saved ${name} to your downloads`); return true; }, (e: Error) => { setError(e.message); return false; });
   };
   const download = (kind: "pdf" | "json") => {
     setBusy(kind);
-    save(`/${space}/scans/${scan.id}/report.${kind}${chosen ? `?compare_to=${chosen}` : ""}`, `netsentinel-${space === "demo" ? "demo-" : ""}scan-${scan.id}.${kind}`).finally(() => setBusy(""));
+    save(`/${space}/scans/${scan.id}/report.${kind}${chosen ? `?compare_to=${chosen}` : ""}`, `netsentinel-${space === "demo" ? "demo-" : ""}scan-${scan.id}.${kind}`).then((saved) => { setBusy(""); setDone(saved ? kind : ""); window.setTimeout(() => setDone(""), 2400); });
   };
 
   const contents = [
@@ -40,43 +44,69 @@ export function ReportsView({ space, scans, detail }: { space: Space; scans: Sca
     ["Coverage gaps and limitations", "what was not checked"],
   ];
 
+  const severities = (["critical", "high", "medium", "low", "unassessed"] as const).map((key) => ({ key, label: LEVEL_LABEL[key], color: LEVEL_COLOR[key], value: detail.findings.filter((f) => f.severity === key).length }));
+  const checked = examined.length > 0 || detail.findings.length > 0;
+  const figures: [string, number | string][] = [
+    ["devices observed", detail.hosts.length],
+    ["open ports", examined.length ? examined.reduce((n, h) => n + h.open_ports.length, 0) : "none read"],
+    ["findings", checked ? detail.findings.length : "not checked"],
+    ["scan time", scan.duration_seconds === null ? "not timed" : seconds(scan.duration_seconds)],
+  ];
+  const action = (kind: "pdf" | "json", Icon: typeof Download, primary: boolean) => (
+    <button className={`btn w-full !justify-between !py-2.5 ${primary ? "btn-primary" : ""}`} onClick={() => download(kind)} disabled={Boolean(busy)} data-busy={busy === kind}>
+      <span className="flex items-center gap-2">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={done === kind ? "done" : kind} initial={{ scale: 0, rotate: -60 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} transition={{ duration: 0.2 }}>
+            {done === kind ? <Check size={15} aria-hidden /> : <Icon size={15} aria-hidden />}
+          </motion.span>
+        </AnimatePresence>
+        Download {kind.toUpperCase()}
+      </span>
+    </button>
+  );
+
   return (
     <div>
       <PageHeader title={`Report for scan ${scan.id}`} description={`${detail.scope.name}, finished ${when(scan.finished_at)}`} />
       <div className="space-y-3 px-4 pb-6 lg:px-6">
-        {space === "demo" && <Notice tone="warning">This report is marked as demonstration data.</Notice>}
-        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="space-y-3">
-            <section className="panel space-y-3 p-5">
-              <h2>Export</h2>
-              <label className="block text-sm">
-                <span className="muted">Include a before and after comparison with</span>
-                <select className="field mt-1" value={chosen} onChange={(e) => setCompareTo(e.target.value)}>
-                  <option value="">no earlier scan</option>
-                  {earlier.map((s) => <option key={s.id} value={s.id}>Scan {s.id}, {s.profile}, {when(s.finished_at)}</option>)}
-                </select>
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <button className="btn btn-primary" onClick={() => download("pdf")} disabled={Boolean(busy)} data-busy={busy === "pdf"}><Download size={14} />{busy === "pdf" ? "Preparing PDF" : "Download PDF"}</button>
-                <button className="btn" onClick={() => download("json")} disabled={Boolean(busy)} data-busy={busy === "json"}><Braces size={14} />{busy === "json" ? "Preparing JSON" : "Download JSON"}</button>
-              </div>
-              {error && <Notice tone="error">{error}</Notice>}
-            </section>
-            <div className="grid grid-cols-2 gap-2">
-              <Stat icon={MonitorSmartphone} label="Devices observed" value={detail.hosts.length} hint={`${examined.length} enumerated`} />
-              <Stat icon={DoorOpen} label="Open ports" value={examined.length ? examined.reduce((n, h) => n + h.open_ports.length, 0) : "none read"} hint={`${scan.profile} profile`} />
-              <Stat icon={ShieldAlert} label="Findings" value={examined.length || detail.findings.length ? detail.findings.length : "not checked"} hint={examined.length ? "all evidence grades" : "no ports were examined"} tint="text-high" />
-              <Stat icon={Terminal} label="Scan time" value={scan.duration_seconds === null ? "not timed" : seconds(scan.duration_seconds)} hint={scan.privileged ? "privileged methods" : "no privileged methods"} />
-            </div>
-          </div>
-          <motion.section key={`${scan.id}-${chosen}`} aria-label="Report preview" initial={{ opacity: 0, y: 24, rotateX: 6 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ duration: 0.55, ease: EASE }} className="rounded-xl border border-line bg-deep p-3 sm:p-5">
-            <div className="mx-auto max-w-xl rounded-lg border border-edge bg-surface px-6 py-5 shadow-2xl">
-              <div className="flex items-center gap-2 border-b border-line pb-3">
-                <img src="/mark.svg" alt="" className="size-7" />
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <motion.section key={`${scan.id}-${chosen}`} aria-label="Report preview" initial={{ opacity: 0, y: 28, rotateX: 7 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ duration: 0.6, ease: EASE }} style={{ transformPerspective: 1200 }} className="mx-auto w-full max-w-3xl overflow-hidden rounded-lg border border-edge bg-surface shadow-[0_30px_60px_-30px_black]">
+            <motion.div aria-hidden className="h-1 origin-left bg-cyan" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.8, delay: 0.2, ease: EASE }} />
+            <div className="px-6 py-6 sm:px-9">
+              <div className="flex flex-wrap items-center gap-2">
+                <Logo className="size-7" />
                 <p className="font-semibold">NetSentinel assessment</p>
-                <p className="muted ml-auto text-xs">Scan {scan.id}</p>
+                <p className="muted ml-auto text-xs">Scan {scan.id}, {scan.profile} profile</p>
               </div>
-              <h2 className="mt-4">What the report contains</h2>
+              <h2 className="mt-6 !text-3xl !font-medium">Network security assessment</h2>
+              <p className="muted mt-1">{detail.scope.name}, <span className="ident">{detail.scope.cidr}</span></p>
+              <p className="muted text-sm">{when(scan.finished_at)}. {scan.privileged ? "Privileged methods used." : "No privileged methods."}</p>
+              {space === "demo" && <p className="chip mt-2 border-medium/70 text-medium">Demonstration data</p>}
+              <dl className="mt-5 grid grid-cols-2 gap-y-3 border-y border-line py-4 sm:grid-cols-4">
+                {figures.map(([label, value]) => (
+                  <div key={label} className="flex flex-col-reverse">
+                    <dt className="muted text-xs">{label}</dt>
+                    <dd className={`font-medium tabular-nums first-letter:uppercase ${typeof value === "number" ? "text-3xl" : "text-lg leading-10"}`}>{typeof value === "number" ? <Count value={value} /> : value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {detail.findings.length > 0 ? (
+                <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3">
+                  <Donut className="size-32" caption="findings" slices={severities} />
+                  <ul aria-label="Findings by severity" className="min-w-0 flex-1 basis-52 space-y-1 text-sm">
+                    {severities.map((s, i) => (
+                      <li key={s.key} className="grid grid-cols-[6rem_1fr_2.5rem] items-center gap-3">
+                        <span className="muted">{s.label}</span>
+                        <span aria-hidden className="h-1.5 rounded-full bg-ink"><motion.span className="block h-full rounded-full" style={{ background: s.color }} initial={{ width: 0 }} animate={{ width: `${(s.value / detail.findings.length) * 100}%` }} transition={{ duration: 0.9, delay: 0.3 + i * 0.07, ease: EASE }} /></span>
+                        <span className="ident text-right">{s.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="muted mt-5 text-sm">{checked ? "No findings for what was checked." : "No ports were examined, so nothing was assessed."}</p>
+              )}
+              <h3 className="mt-6">What the report contains</h3>
               <ol className="stagger mt-2 divide-y divide-line">
                 {contents.map(([title, note], i) => (
                   <li key={title} className="flex items-baseline gap-3 py-2">
@@ -86,16 +116,18 @@ export function ReportsView({ space, scans, detail }: { space: Space; scans: Sca
                   </li>
                 ))}
               </ol>
-              {detail.findings.length > 0 && (
-                <div aria-hidden className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full">
-                  {(["critical", "high", "medium", "low", "unassessed"] as const).map((s) => {
-                    const n = detail.findings.filter((f) => f.severity === s).length;
-                    return n > 0 && <motion.span key={s} title={`${LEVEL_LABEL[s]} ${n}`} style={{ background: LEVEL_COLOR[s] }} initial={{ width: 0 }} animate={{ width: `${(n / detail.findings.length) * 100}%` }} transition={{ duration: 0.9, ease: EASE, delay: 0.2 }} />;
-                  })}
-                </div>
-              )}
             </div>
           </motion.section>
+          <section className="panel space-y-3 p-4 lg:sticky lg:top-3 lg:col-start-2 lg:row-start-1">
+            <h2>Export</h2>
+            <div className="text-sm">
+              <span className="muted">Include a before and after comparison with</span>
+              <Select label="Compare with" className="mt-1" value={chosen} onChange={setCompareTo} options={[{ value: "", label: "no earlier scan" }, ...earlier.map((s) => ({ value: String(s.id), label: `Scan ${s.id}, ${s.profile}, ${when(s.finished_at)}` }))]} />
+            </div>
+            {action("pdf", Download, true)}
+            {action("json", Braces, false)}
+            {error && <Notice tone="error">{error}</Notice>}
+          </section>
         </div>
         <div className="panel divide-y divide-line px-5">
           <Collapse heading="h2" title={<span className="text-sm">Commands behind this scan</span>} meta={detail.commands.length}>

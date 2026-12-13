@@ -1,13 +1,15 @@
 import { FlaskConical } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { useResource } from "../api";
 import { BarGroups } from "../design/charts";
 import { Segmented } from "../design/layout";
 import { Loading, Notice } from "../design/marks";
+import { Count, EASE } from "../design/motion";
 import type { DetectorResult, Evaluation, Spread } from "../types";
 
 const NAMES = { isolation_forest: "Isolation Forest", robust_distance: "Distance from baseline", fixed_rules: "Fixed limits" } as const;
-const COLORS = { isolation_forest: "#8b5cf6", robust_distance: "#22d3ee", fixed_rules: "#ff7829" } as const;
+const COLORS = { isolation_forest: "#8b5cf6", robust_distance: "#20c9df", fixed_rules: "#ff7b25" } as const;
 type Name = keyof typeof NAMES;
 type Detectors = Record<Name, DetectorResult>;
 const names = Object.keys(NAMES) as Name[];
@@ -26,20 +28,21 @@ function Value({ spread }: { spread: Spread }) {
 
 function Matrix({ name, result }: { name: Name; result: DetectorResult }) {
   const { true_positive: tp, false_positive: fp, false_negative: fn, true_negative: tn } = result.seed_0;
-  const cell = (value: number, text: string, color: string, share: number) => (
-    <div className="rounded-md border border-line p-2 text-center" style={{ background: `color-mix(in srgb, ${color} ${Math.round(share * 38)}%, #0c1423)` }}>
-      <p className="text-xl font-semibold tabular-nums">{value}</p>
-      <p className="muted text-xs">{text}</p>
-    </div>
+  const cell = (value: number, text: string, color: string, share: number, order: number) => (
+    <motion.div className="relative overflow-hidden rounded-md border border-line bg-deep p-2 text-center" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: order * 0.08, duration: 0.35, ease: EASE }}>
+      <motion.span aria-hidden className="absolute inset-x-0 bottom-0" style={{ background: color, opacity: 0.24 }} initial={{ height: 0 }} animate={{ height: `${Math.round(share * 100)}%` }} transition={{ delay: 0.2 + order * 0.08, duration: 0.8, ease: EASE }} />
+      <p className="relative text-xl font-semibold tabular-nums"><Count value={value} /></p>
+      <p className="relative text-xs text-text/85">{text}</p>
+    </motion.div>
   );
   return (
     <div>
       <p className="mb-1 flex items-center gap-2 text-sm font-medium"><span aria-hidden className="size-2.5 rounded-sm" style={{ background: COLORS[name] }} />{NAMES[name]}</p>
       <div className="grid grid-cols-2 gap-1">
-        {cell(tp, "caught", "#10b981", tp / Math.max(1, tp + fn))}
-        {cell(fn, "missed", "#ff3b55", fn / Math.max(1, tp + fn))}
-        {cell(fp, "false alarms", "#ff7829", fp / Math.max(1, fp + tn))}
-        {cell(tn, "correctly quiet", "#4b5563", tn / Math.max(1, fp + tn))}
+        {cell(tp, "caught", "#10b981", tp / Math.max(1, tp + fn), 0)}
+        {cell(fn, "missed", "#ff365d", fn / Math.max(1, tp + fn), 1)}
+        {cell(fp, "false alarms", "#ff7b25", fp / Math.max(1, fp + tn), 2)}
+        {cell(tn, "correctly quiet", "#4b5563", tn / Math.max(1, fp + tn), 3)}
       </div>
     </div>
   );
@@ -79,7 +82,7 @@ function Results({ detectors, label }: { detectors: Detectors; label: string }) 
                   {names.map((n) => {
                     const detected = detectors[n].seed_0.by_kind[activity].detected;
                     const share = detected / Math.max(1, info.windows);
-                    return <td key={n} className="ident" style={{ background: `color-mix(in srgb, ${activity.startsWith("normal") ? "#ff7829" : COLORS[n]} ${Math.round(share * 42)}%, transparent)` }}>{detected}</td>;
+                    return <td key={n} className="ident" style={{ background: `color-mix(in srgb, ${activity.startsWith("normal") ? "#ff7b25" : COLORS[n]} ${Math.round(share * 42)}%, transparent)` }}>{detected}</td>;
                   })}
                 </tr>
               ))}

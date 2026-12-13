@@ -128,7 +128,7 @@ test("live workspace refuses a public scope and will not scan without passing ch
   await expect(scan.getByRole("button", { name: "Start scan" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await view(page, "Activity log").click();
-  await expect(page.getByRole("cell", { name: "refused" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Events" }).getByText("refused")).toBeVisible();
 });
 
 test("the phone layout starts with the table and keeps every view reachable", async ({ page }) => {
@@ -137,9 +137,6 @@ test("the phone layout starts with the table and keeps every view reachable", as
   await page.getByRole("button", { name: "Demo", exact: true }).click();
   await expect(page.getByRole("table")).toBeVisible();
   await expect(view(page, "Activity log")).toBeInViewport();
-  await page.getByRole("button", { name: "Reading the results" }).click();
-  await expect(page.getByRole("button", { name: "Silence is not absence" })).toBeVisible();
-  await page.keyboard.press("Escape");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -172,4 +169,64 @@ test("the demo does not invent an OpenVAS report", async ({ page }) => {
   await view(page, "Findings").click();
   await page.getByRole("tab", { name: "OpenVAS comparison" }).click();
   await expect(page.getByRole("heading", { name: "No imported reports in the demo" })).toBeVisible();
+});
+
+test("dropdowns work from the keyboard and filter the chart", async ({ page }) => {
+  await openDemo(page);
+  const filter = page.getByRole("combobox", { name: "Filter by priority" });
+  await filter.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox", { name: "Filter by priority" })).toBeVisible();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await filter.click();
+  await page.getByRole("option", { name: "Medium" }).click();
+  await expect(page.getByText("3 of 4 devices match")).toBeVisible();
+});
+
+test("severity bars and evidence grades filter the findings", async ({ page }) => {
+  await openDemo(page);
+  await view(page, "Findings").click();
+  const count = page.getByRole("heading", { name: /^\d+ findings?$/ });
+  await expect(count).toHaveText("11 findings");
+  await page.getByRole("list", { name: "By severity" }).getByRole("button", { name: /^High/ }).click();
+  await expect(count).toHaveText("4 findings");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(count).toHaveText("11 findings");
+});
+
+test("a recorded capture can be replayed and is labelled as recorded", async ({ page }) => {
+  await openDemo(page);
+  await view(page, "Traffic").click();
+  const replay = page.getByRole("region", { name: "Replay" });
+  await expect(replay.getByText("Recorded capture, not live")).toBeVisible();
+  const position = replay.getByRole("slider", { name: "Replay position" });
+  await replay.getByRole("button", { name: "Replay", exact: true }).click();
+  await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(1);
+  await replay.getByRole("button", { name: "Pause" }).click();
+  const paused = await position.inputValue();
+  await page.waitForTimeout(400);
+  expect(await position.inputValue()).toBe(paused);
+  await replay.getByRole("button", { name: "Stop replay" }).click();
+  await expect(replay.getByText("packets in the capture")).toBeVisible();
+});
+
+test("Escape in fullscreen closes the device first and then fullscreen", async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole("button", { name: "Fullscreen" }).click();
+  await page.locator('[data-node][data-role="server"]').first().click();
+  await expect(page.getByRole("complementary")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("complementary")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Fullscreen" })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Fullscreen" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("reduced motion removes the waves and moving dots", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openDemo(page);
+  await expect(page.locator("animateMotion, .wave, .pulse, .flow")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Decorative motion" })).toHaveCount(0);
 });

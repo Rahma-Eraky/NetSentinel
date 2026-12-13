@@ -16,6 +16,8 @@ export interface ChartElement {
 
 const TAU = Math.PI * 2;
 const MIN_RADIUS = 150;
+const FEW = 3;
+const NEAR = 230;
 const SPACING = 120;
 const ONE_RING = 18;
 const RING_GAP = 130;
@@ -44,7 +46,12 @@ export function byAddress(octets: number[]): { positions: Point[]; radius: numbe
     const point = onBearing(angle, radius);
     return { x: Math.round(point.x * WIDE), y: point.y };
   };
-  if (octets.length === 1) return { positions: [place(TAU / 4, MIN_RADIUS)], radius: MIN_RADIUS };
+  if (octets.length <= FEW) {
+    const bearings = [[0.25], [0.75, 0.25], [0.75, 1 / 12, 5 / 12]][Math.max(0, octets.length - 1)];
+    const angles = new Array<number>(octets.length);
+    octets.map((octet, index) => ({ octet, index })).sort((a, b) => a.octet - b.octet).forEach((item, rank) => (angles[item.index] = bearings[rank] * TAU));
+    return { positions: angles.map((angle) => onBearing(angle, NEAR)), radius: NEAR };
+  }
   if (octets.length <= ONE_RING) {
     const radius = ringRadius(octets.length);
       return { positions: clockwise(octets).map((angle) => place(angle, radius)), radius };
@@ -105,7 +112,8 @@ export function buildChart(detail: ScanDetail, arrangement: Arrangement, visible
   const positions = arrangement === "address" ? ring.positions : byRole(hosts);
 
   if (arrangement === "address") {
-    elements.push({ group: "nodes", data: { id: "segment", label: detail.scope.cidr.endsWith("/32") ? `Scope ${detail.scope.cidr}. Segment membership inferred` : `${detail.scope.cidr} segment, inferred. Clockwise by address`, width: String(ring.radius * 2 * WIDE), height: String(ring.radius * 2) }, classes: "segment", position: { x: 0, y: 0 } });
+    const wide = octets.length > FEW ? WIDE : 1;
+    elements.push({ group: "nodes", data: { id: "segment", label: detail.scope.cidr.endsWith("/32") ? `Scope ${detail.scope.cidr}. Segment membership inferred` : `${detail.scope.cidr} segment, inferred. Clockwise by address`, width: String(ring.radius * 2 * wide), height: String(ring.radius * 2), few: octets.length > FEW ? "" : "yes" }, classes: "segment", position: { x: 0, y: 0 } });
   }
   elements.push({ group: "nodes", data: { id: "sensor", ip: detail.sensor.ip ?? "", label: detail.sensor.ip ? `This sensor\n${detail.sensor.ip}` : "This sensor", tip: `This sensor\n${detail.sensor.ip ?? "address not recorded"}\nevery line starts from here` }, classes: "sensor", position: { x: 0, y: 0 } });
 
@@ -116,8 +124,9 @@ export function buildChart(detail: ScanDetail, arrangement: Arrangement, visible
     if (!visible(host)) classes.push("dim");
     if (fresh.has(host.asset_id)) classes.push("fresh");
     const name = fresh.has(host.asset_id) ? `new, ${hostName(host)}` : hostName(host);
+    const facts = host.enumerated ? `${host.open_ports.length} open ${host.open_ports.length === 1 ? "port" : "ports"}, ${host.risk.findings} ${host.risk.findings === 1 ? "finding" : "findings"}` : "ports not enumerated";
     const id = `a${host.asset_id}`;
-    elements.push({ group: "nodes", data: { id, ip: host.ip, name, level: host.risk.level, role: host.role.role, score: score.trim(), label: `${host.ip}\n${name}${score}`, tip: tooltip(host) }, classes: classes.join(" "), position: positions[i] });
+    elements.push({ group: "nodes", data: { id, ip: host.ip, name, facts, level: host.risk.level, role: host.role.role, score: score.trim(), label: `${host.ip}\n${name}${score}`, tip: tooltip(host) }, classes: classes.join(" "), position: positions[i] });
     const observed = Object.values(host.methods).some((m) => m.responded);
     elements.push({ group: "edges", data: { id: `e${host.asset_id}`, source: "sensor", target: id }, classes: `${observed ? "observed" : "inferred"}${visible(host) ? "" : " dim"}` });
   });

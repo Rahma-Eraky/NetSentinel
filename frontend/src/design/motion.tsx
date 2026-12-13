@@ -35,19 +35,23 @@ export function Count({ value }: { value: number }) {
   return <>{useCountUp(value)}</>;
 }
 
-export function Rise({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
-  return (
-    <motion.div className={className} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay, ease: EASE }}>
-      {children}
-    </motion.div>
-  );
-}
-
 export function Swap({ id, children, className }: { id: string | number; children: ReactNode; className?: string }) {
   return (
     <motion.div key={id} className={className} initial={{ opacity: 0.3, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}>
       {children}
     </motion.div>
+  );
+}
+
+export function Reveal({ open, children, id }: { open: boolean; children: ReactNode; id?: string }) {
+  return (
+    <AnimatePresence initial={false}>
+      {open && (
+        <motion.div id={id} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -63,13 +67,7 @@ export function Collapse({ title, meta, children, open: initial = false, heading
           <ChevronDown size={16} aria-hidden className={`muted shrink-0 transition-transform duration-300 group-hover:text-cyan ${open ? "rotate-180" : ""}`} />
         </button>
       </Heading>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div id={id} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
-            <div className="pb-3 pt-1">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Reveal open={open} id={id}><div className="pb-3 pt-1">{children}</div></Reveal>
     </section>
   );
 }
@@ -195,9 +193,12 @@ export function Toaster() {
     <div aria-live="polite" className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 max-sm:bottom-24">
       <AnimatePresence>
         {shown.map((t) => (
-          <motion.div key={t.id} layout initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.25, ease: EASE }} className="flex items-start gap-3 rounded-xl border border-edge bg-raised px-4 py-3 text-sm shadow-2xl">
-            {t.tone === "success" ? <CircleCheck size={17} aria-hidden className="mt-0.5 shrink-0 text-ok" /> : <CircleAlert size={17} aria-hidden className="mt-0.5 shrink-0 text-critical" />}
+          <motion.div key={t.id} layout initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.25, ease: EASE }} className="relative flex items-start gap-3 overflow-hidden rounded-lg border border-edge bg-raised px-4 py-3 text-sm shadow-2xl">
+            <motion.span aria-hidden className="mt-0.5 shrink-0" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.1 }}>
+              {t.tone === "success" ? <CircleCheck size={17} className="text-ok" /> : <CircleAlert size={17} className="text-critical" />}
+            </motion.span>
             <p className="min-w-0 break-words">{t.text}</p>
+            <motion.span aria-hidden className={`absolute bottom-0 left-0 h-0.5 ${t.tone === "success" ? "bg-ok" : "bg-critical"}`} initial={{ width: "100%" }} animate={{ width: "0%" }} transition={{ duration: 4.5, ease: "linear" }} />
           </motion.div>
         ))}
       </AnimatePresence>

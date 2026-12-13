@@ -57,10 +57,6 @@ for (const [size, viewport] of Object.entries(SIZES)) {
           found.push(...(await problems(page, `${name} tab ${i}`)));
         }
       }
-      await page.getByRole("button", { name: "Reading the results" }).click();
-      await settle(page, `${size}-${space}-help`);
-      found.push(...(await problems(page, "help")));
-      await page.keyboard.press("Escape");
       await view(page, "Findings").click();
       const source = page.getByRole("tab", { name: "NetSentinel" });
       if (await source.count()) await source.click();

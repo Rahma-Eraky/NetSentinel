@@ -62,14 +62,20 @@ The chart encodes certainty: solid spokes for reachability observed by the senso
 | Part | Where |
 |---|---|
 | Colour, type and shared classes | `frontend/src/index.css` |
+| Logo | `frontend/src/components/Logo.tsx`, static copy in `frontend/public/mark.svg` |
+| Dropdown (keyboard operable listbox) | `frontend/src/design/select.tsx` |
+| Donut and bars, area-accurate overlap circles | `frontend/src/design/charts.tsx`, `design/venn.ts` |
 | Drawer, popover, collapsible section, toast, counters and transitions | `frontend/src/design/motion.tsx` |
 | Page header, figures and tabs | `frontend/src/design/layout.tsx` |
 | Sidebar and scan progress | `frontend/src/components/Shell.tsx` |
 | Topology, drawn as SVG | `frontend/src/graph/Topology.tsx`, positions in `graph/chart.ts` |
 | Scan history menu | `frontend/src/views/ScanHistory.tsx` |
 | Packet timeline | `frontend/src/views/TrafficTimeline.tsx` |
+| Capture replay and conversation map | `frontend/src/views/Playback.tsx`, `views/replay.ts` |
 
 Motion uses the Motion library and CSS. The waves around the sensor and the dots on observed links are decoration: every dot moves at the same speed whatever was measured, the legend says so, and a button pauses them. The radar sweep appears only while a scan is running. All of it is off when the system asks for reduced motion.
+
+The replay uses only what the capture analysis already stores: packets per time bin, and the first and last packet of each conversation. A line stays lit between those two moments, which does not mean packets flowed continuously. It is labelled as a recorded capture.
 
 Severity has one colour set everywhere. Violet is used for the statistical detectors only. Counts shown as "not checked" or "none read" mean the scan did not examine ports, which is different from zero.
 

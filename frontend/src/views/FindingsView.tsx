@@ -2,26 +2,38 @@ import { ArrowDown, ArrowUp, ExternalLink, FileSearch, Lightbulb, Search, Shield
 import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { PageHeader, Segmented } from "../design/layout";
+import { Donut } from "../design/charts";
 import { Collapse, Count, Drawer, EASE } from "../design/motion";
 import { GradeMark, LEVEL_COLOR, LevelMark, Notice } from "../design/marks";
 import { GRADE_LABEL, GRADE_MEANING, LEVEL_LABEL, plural, priorityBand } from "../format";
-import type { Finding, Grade, ScanDetail } from "../types";
+import type { Finding, Grade, Port, ScanDetail } from "../types";
 
 const SEVERITIES = ["critical", "high", "medium", "low", "unassessed"] as const;
+const GRADES = ["confirmed", "version_match", "possible"] as const;
+const GRADE_COLOR = { confirmed: "#10b981", version_match: "#20c9df", possible: "#64748b" };
 const PAGE = 30;
 
 function effect(value: string): number {
   return Math.min(100, Math.abs(parseFloat(value.replace(/[^\d.-]/g, "")) || 0) * 10);
 }
 
-function Investigation({ finding, onDevice }: { finding: Finding; onDevice: (assetId: number) => void }) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 bg-surface px-3 py-2">
+      <dt className="muted text-xs">{label}</dt>
+      <dd className="ident mt-0.5 break-words">{children}</dd>
+    </div>
+  );
+}
+
+function Investigation({ finding, port, onDevice }: { finding: Finding; port?: Port; onDevice: (assetId: number) => void }) {
   return (
     <article key={finding.id} className="stagger space-y-4 p-5">
       <header>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
           <LevelMark level={finding.severity} />
           <GradeMark grade={finding.grade} />
-          {finding.kev && <span className="rounded-full border border-critical bg-critical/10 px-2.5 text-xs leading-5 text-rose">Exploited in the wild (CISA KEV)</span>}
+          {finding.kev && <span className="chip border-critical bg-critical/10 text-rose">Exploited in the wild (CISA KEV)</span>}
         </div>
         <h2 className="mt-3 !text-xl">{finding.title}</h2>
         <button className="ident mt-1 text-cyan underline underline-offset-4" onClick={() => onDevice(finding.asset_id)}>
@@ -30,15 +42,34 @@ function Investigation({ finding, onDevice }: { finding: Finding; onDevice: (ass
         <p className="muted mt-2 text-sm">{GRADE_MEANING[finding.grade]}</p>
       </header>
       <section>
+        <h3>Affected service</h3>
+        <dl className="mt-1.5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
+          <Fact label="Port">{finding.port ? `${finding.protocol}/${finding.port}` : "whole device"}</Fact>
+          <Fact label="Service">{port?.service ?? "not identified"}</Fact>
+          <div className="col-span-2 min-w-0 bg-surface px-3 py-2">
+            <dt className="muted text-xs">Software</dt>
+            <dd className="ident mt-0.5 break-words">{[port?.product, port?.version, port?.extra_info].filter(Boolean).join(" ") || "not identified"}</dd>
+          </div>
+          {finding.cve_id && (
+            <>
+              <Fact label="CVE">{finding.cve_id}</Fact>
+              <Fact label="CVSS">{finding.cvss === null ? "not scored" : finding.cvss.toFixed(1)}</Fact>
+              <Fact label="Scored by">{finding.cvss_source ?? "not recorded"}</Fact>
+              <Fact label="Priority">{finding.score === null ? "unassessed" : finding.score.toFixed(1)}</Fact>
+            </>
+          )}
+        </dl>
+      </section>
+      <section>
         <h3 className="flex items-center gap-2"><Lightbulb size={16} aria-hidden className="text-medium" />Why it matters</h3>
         <p className="mt-1 text-sm">{finding.why}</p>
         {finding.cia.length > 0 && (
           <ul aria-label="Affects" className="mt-2 flex flex-wrap gap-2 text-xs">
-            {finding.cia.map((c) => <li key={c} className="rounded-full border border-line px-2.5 py-0.5">Affects {c.toLowerCase()}</li>)}
+            {finding.cia.map((c) => <li key={c} className="chip border-line">Affects {c.toLowerCase()}</li>)}
           </ul>
         )}
       </section>
-      <section className="rounded-xl border border-ok/35 bg-ok/8 p-4">
+      <section className="rounded-lg border-l-2 border-ok bg-ok/8 p-4">
         <h3 className="flex items-center gap-2"><Wrench size={16} aria-hidden className="text-ok" />What to do</h3>
         <p className="mt-1 text-sm">{finding.remediation}</p>
         <p className="muted mt-1 text-xs">NetSentinel does not change the target. Apply the fix, then scan again and compare.</p>
@@ -50,7 +81,7 @@ function Investigation({ finding, onDevice }: { finding: Finding; onDevice: (ass
         <Collapse open title={<span className="flex items-center gap-2"><FileSearch size={16} aria-hidden className="text-cyan" />Evidence</span>}>
           <dl className="space-y-2">
             {finding.evidence.map((e, i) => (
-              <div key={i} className="rounded-xl bg-ink p-3">
+              <div key={i} className="rounded-md border border-line bg-ink p-3">
                 <dt className="muted text-xs">{e.source}</dt>
                 <dd className="ident mt-1 whitespace-pre-wrap break-all">{e.detail}</dd>
               </div>
@@ -124,6 +155,12 @@ export function FindingsView({ detail, selected, onSelect, onDevice, sources }: 
   const total = detail.findings.length;
   const examined = total > 0 || detail.hosts.some((h) => h.enumerated);
 
+  const pick = (value: string) => {
+    setSeverity(value);
+    setLimit(PAGE);
+  };
+  const service = active && detail.hosts.find((h) => h.asset_id === active.asset_id)?.ports.find((p) => p.port === active.port && p.protocol === active.protocol);
+
   const heading = (by: Column, text: string) => (
     <th aria-sort={sort?.by === by ? (sort.up ? "ascending" : "descending") : undefined}>
       <button className="sort" onClick={() => setSort({ by, up: sort?.by === by ? !sort.up : by === "title" || by === "where" })}>
@@ -137,31 +174,41 @@ export function FindingsView({ detail, selected, onSelect, onDevice, sources }: 
     <div>
       <PageHeader title="Findings" description={`Scan ${detail.scan.id}`}>{sources}</PageHeader>
       <div className="space-y-3 px-4 pb-6 lg:px-6">
-        <section aria-label="Finding summary" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          {SEVERITIES.map((key, index) => {
-            const count = detail.findings.filter((f) => f.severity === key).length;
-            const on = severity === key;
-            return (
-              <motion.button
-                key={key}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05, duration: 0.4, ease: EASE }}
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.97 }}
-                aria-pressed={on}
-                onClick={() => setSeverity(on ? "" : key)}
-                className={`relative overflow-hidden rounded-xl border bg-surface px-4 py-3 text-left transition-colors ${on ? "" : "border-line/70 hover:border-edge"}`}
-                style={on ? { borderColor: LEVEL_COLOR[key], boxShadow: `0 10px 30px -18px ${LEVEL_COLOR[key]}` } : undefined}
-              >
-                <span className="muted flex items-center gap-2 text-xs"><span aria-hidden className="size-2 rounded-full" style={{ background: LEVEL_COLOR[key] }} />{LEVEL_LABEL[key]}</span>
-                <span className="mt-1 block text-3xl font-medium leading-8 tabular-nums">{examined ? <Count value={count} /> : <span className="text-lg">not checked</span>}</span>
-                <span aria-hidden className="mt-2 block h-1 rounded-full bg-ink">
-                  <motion.span className="block h-full rounded-full" style={{ background: LEVEL_COLOR[key] }} initial={{ width: 0 }} animate={{ width: `${total ? (count / total) * 100 : 0}%` }} transition={{ duration: 0.8, ease: EASE, delay: 0.15 }} />
-                </span>
-              </motion.button>
-            );
-          })}
+        <section aria-label="Finding summary" className="panel flex flex-wrap items-center gap-x-7 gap-y-4 px-5 py-4">
+          {examined ? (
+            <Donut className="size-32 max-sm:mx-auto" caption="findings" active={severity} onPick={pick} slices={SEVERITIES.map((key) => ({ key, label: LEVEL_LABEL[key], value: detail.findings.filter((f) => f.severity === key).length, color: LEVEL_COLOR[key] }))} />
+          ) : (
+            <p className="muted text-lg">not checked</p>
+          )}
+          <ul aria-label="By severity" className="min-w-0 flex-1 basis-60">
+            {SEVERITIES.map((key, index) => {
+              const count = detail.findings.filter((f) => f.severity === key).length;
+              const on = severity === key;
+              return (
+                <motion.li key={key} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.05, duration: 0.35, ease: EASE }}>
+                  <button aria-pressed={on} onClick={() => pick(on ? "" : key)} className={`group grid w-full grid-cols-[6rem_1fr_2.5rem] items-center gap-3 rounded-md px-2 py-0.5 text-left text-sm transition-colors hover:bg-raised ${on ? "bg-raised" : ""}`}>
+                    <span className={on ? "text-text" : "muted group-hover:text-text"}>{LEVEL_LABEL[key]}</span>
+                    <span aria-hidden className="h-1.5 rounded-full bg-ink">
+                      <motion.span className="block h-full rounded-full" style={{ background: LEVEL_COLOR[key], boxShadow: on ? `0 0 10px ${LEVEL_COLOR[key]}` : undefined }} initial={{ width: 0 }} animate={{ width: `${total ? (count / total) * 100 : 0}%` }} transition={{ duration: 0.9, ease: EASE, delay: 0.1 + index * 0.05 }} />
+                    </span>
+                    <span className="ident text-right">{examined ? <Count value={count} /> : "n/a"}</span>
+                  </button>
+                </motion.li>
+              );
+            })}
+          </ul>
+          <div className="min-w-0 flex-1 basis-[23rem]">
+            <p className="muted text-xs">How strong the evidence is</p>
+            <div aria-hidden className="mt-2 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-ink">
+              {GRADES.map((g) => {
+                const count = detail.findings.filter((f) => f.grade === g).length;
+                return count > 0 && <motion.span key={g} className="h-full" style={{ background: GRADE_COLOR[g], opacity: grade && grade !== g ? 0.3 : 1 }} initial={{ width: 0 }} animate={{ width: `${(count / total) * 100}%` }} transition={{ duration: 0.9, ease: EASE, delay: 0.2 }} />;
+              })}
+            </div>
+            <div className="mt-2 [&>div]:flex-wrap">
+              <Segmented label="Filter by evidence grade" value={grade} onChange={(v) => { setGrade(v); setLimit(PAGE); }} items={[["", "All"], ...GRADES.map((g) => [g, GRADE_LABEL[g], undefined, detail.findings.filter((f) => f.grade === g).length] as [string, string, undefined, number])]} />
+            </div>
+          </div>
         </section>
 
         {!detail.coverage.enabled && <Notice tone="warning">CVE lookup was off for this scan. Only rule checks are listed.</Notice>}
@@ -169,7 +216,9 @@ export function FindingsView({ detail, selected, onSelect, onDevice, sources }: 
         <section aria-label="Findings list" className="panel overflow-hidden">
           <div className="panel-head">
             <h2 className="mr-1 !text-base">{plural(shown.length, "finding")}</h2>
-            <Segmented label="Filter by evidence grade" value={grade} onChange={(v) => { setGrade(v); setLimit(PAGE); }} items={[["", "All"], ...(["confirmed", "version_match", "possible"] as const).map((g) => [g, GRADE_LABEL[g], undefined, detail.findings.filter((f) => f.grade === g).length] as [string, string, undefined, number])]} />
+            {(severity || grade || query) && (
+              <button className="chip border-edge text-muted transition-colors hover:border-cyan/60 hover:text-text" onClick={() => { pick(""); setGrade(""); setQuery(""); }}>Clear filters</button>
+            )}
             <label className="relative ml-auto">
               <Search size={14} aria-hidden className="muted absolute left-3 top-2.5" />
               <input className="field w-60 pl-8" type="search" aria-label="Search findings" placeholder="CVE, software, address" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }} />
@@ -178,11 +227,11 @@ export function FindingsView({ detail, selected, onSelect, onDevice, sources }: 
           <div tabIndex={0} className="overflow-x-auto">
             <table className="data-table">
               <thead><tr>{heading("score", "Priority")}{heading("title", "Finding")}{heading("where", "Where")}{heading("grade", "Grade")}</tr></thead>
-              <tbody key={`${severity}-${grade}`} className="stagger">
+              <tbody key={`${severity}-${grade}-${sort?.by}-${sort?.up}`} className="stagger">
                 {shown.slice(0, limit).map((f) => (
                   <tr key={f.id} data-selectable aria-selected={f.id === selected} onClick={() => onSelect(f.id)}>
                     <td className="w-px"><LevelMark level={priorityBand(f.score)} score={f.score} label={false} /></td>
-                    <td><button className="text-left font-medium">{f.title}</button>{f.kev && <span className="ml-2 rounded-full border border-critical/70 px-2 text-xs text-rose">CISA KEV</span>}</td>
+                    <td><button className="text-left font-medium">{f.title}</button>{f.kev && <span className="chip ml-2 border-critical/70 text-rose">CISA KEV</span>}</td>
                     <td className="ident muted whitespace-nowrap">{f.ip}{f.port ? `:${f.port}` : ""}</td>
                     <td className="w-px"><GradeMark grade={f.grade} /></td>
                   </tr>
@@ -208,7 +257,7 @@ export function FindingsView({ detail, selected, onSelect, onDevice, sources }: 
         </section>
       </div>
       <Drawer open={Boolean(active)} onClose={() => onSelect(null)} label="Finding details">
-        {active && <Investigation key={active.id} finding={active} onDevice={onDevice} />}
+        {active && <Investigation key={active.id} finding={active} port={service || undefined} onDevice={onDevice} />}
       </Drawer>
     </div>
   );

@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import { Count, EASE } from "./motion";
+import { Count } from "./motion";
 
 export function PageHeader({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
   return (
@@ -40,20 +40,21 @@ type Item<T> = [T, string, LucideIcon?, number?];
 
 function Pills<T extends string>({ items, value, onChange, role, label }: { items: Item<T>[]; value: T; onChange: (value: T) => void; role: "tablist" | "group"; label: string }) {
   const id = useId();
+  const tabs = role === "tablist";
   return (
-    <div role={role} aria-label={label} tabIndex={role === "tablist" ? 0 : undefined} className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full border border-line bg-deep p-1">
+    <div role={role} aria-label={label} tabIndex={tabs ? 0 : undefined} className={tabs ? "flex max-w-full gap-1 overflow-x-auto border-b border-line" : "flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg border border-line bg-deep p-0.5"}>
       {items.map(([key, text, Icon, count]) => {
         const active = value === key;
         return (
           <button
             key={key}
-            role={role === "tablist" ? "tab" : undefined}
-            aria-selected={role === "tablist" ? active : undefined}
-            aria-pressed={role === "group" ? active : undefined}
+            role={tabs ? "tab" : undefined}
+            aria-selected={tabs ? active : undefined}
+            aria-pressed={tabs ? undefined : active}
             onClick={() => onChange(key)}
-            className={`relative flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${active ? "text-text" : "text-muted hover:text-text"}`}
+            className={`relative flex items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium transition-colors ${tabs ? "px-3 py-2" : "rounded-md px-3 py-1"} ${active ? "text-text" : "text-muted hover:text-text"}`}
           >
-            {active && <motion.span layoutId={id} aria-hidden className="absolute inset-0 rounded-full bg-raised shadow-[inset_0_0_0_1px_var(--color-edge)]" transition={{ duration: 0.3, ease: EASE }} />}
+            {active && <motion.span layoutId={id} aria-hidden className={tabs ? "absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-cyan shadow-[0_0_10px_var(--color-cyan)]" : "absolute inset-0 rounded-md bg-raised shadow-[inset_0_0_0_1px_var(--color-edge)]"} transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
             {Icon && <Icon size={14} aria-hidden className={`relative ${active ? "text-cyan" : ""}`} />}
             <span className="relative">{text}</span>
             {count !== undefined && <span className={`relative text-xs tabular-nums ${active ? "text-cyan" : "text-muted"}`}>{count}</span>}

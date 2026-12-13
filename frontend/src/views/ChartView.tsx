@@ -1,12 +1,13 @@
-import { Network, Radar, Search, Table2, Waypoints } from "lucide-react";
+import { ArrowRight, Network, Radar, Search, Table2, Waypoints } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { Figure, PageHeader, Segmented } from "../design/layout";
 import { EASE, Swap } from "../design/motion";
 import { Empty, LevelMark, Notice } from "../design/marks";
+import { Select } from "../design/select";
 import { LEVEL_LABEL, LEVEL_ORDER, plural } from "../format";
 import { buildChart, hostName, lastOctet, matches, type Arrangement } from "../graph/chart";
-import { Legend, Topology } from "../graph/Topology";
+import { Topology } from "../graph/Topology";
 import type { ChangeEvent, Host, Scan, ScanDetail, Space } from "../types";
 import { Inspector } from "./Inspector";
 
@@ -22,6 +23,7 @@ interface Props {
   onSelect: (assetId: number | null) => void;
   onChanged: () => void;
   onFinding: (id: number) => void;
+  onScan?: (id: number) => void;
 }
 
 function Mark({ on }: { on: boolean }) {
@@ -91,12 +93,11 @@ function Methods({ hosts }: { hosts: Host[] }) {
   );
 }
 
-function Metrics({ detail, latest }: { detail: ScanDetail; latest?: Scan }) {
+function Metrics({ detail }: { detail: ScanDetail }) {
   const examined = detail.hosts.filter((h) => h.enumerated);
   const ports = examined.reduce((sum, h) => sum + h.open_ports.length, 0);
   const critical = detail.findings.filter((f) => f.severity === "critical");
   const confirmed = critical.filter((f) => f.grade === "confirmed").length;
-  const last = latest ?? detail.scan;
   const checked = examined.length > 0 || detail.findings.length > 0;
   return (
     <section aria-label="Overview" className="flex flex-wrap items-center gap-x-7 gap-y-2">
@@ -104,8 +105,23 @@ function Metrics({ detail, latest }: { detail: ScanDetail; latest?: Scan }) {
       <Figure label="open ports" value={examined.length ? ports : "none read"} hint={examined.length ? `On ${plural(examined.length, "device")}` : "No device was enumerated"} />
       <Figure label="findings" value={checked ? detail.findings.length : "not checked"} hint={checked ? "All evidence grades" : `Scan ${detail.scan.id} read no services`} />
       <Figure label="critical" value={checked ? critical.length : "not checked"} hint={critical.length ? `${confirmed} confirmed by check` : checked ? "None in this scan" : "No ports were examined"} tint={critical.length ? "text-critical" : ""} />
-      <Figure label={`latest, scan ${last.id}${last.profile ? ` ${last.profile}` : ""}`} value={last.status ?? "not recorded"} hint="Latest scan" tint={last.status === "completed" ? "text-ok" : ""} />
     </section>
+  );
+}
+
+function Showing({ detail, latest, onScan }: { detail: ScanDetail; latest?: Scan; onScan?: (id: number) => void }) {
+  const newer = latest && latest.id !== detail.scan.id && latest.status === "completed" ? latest : undefined;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <p className="muted">
+        Showing <span className="font-medium text-text">scan {detail.scan.id}</span>, {detail.scan.profile}, {detail.scan.finished_at ? new Date(detail.scan.finished_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "not finished"}
+      </p>
+      {newer && (
+        <button className="chip flex items-center gap-1.5 border-medium/60 bg-medium/10 text-medium transition-colors hover:bg-medium/20" onClick={() => onScan?.(newer.id)}>
+          Newer: scan {newer.id}, {plural(newer.host_count, "device")}<ArrowRight size={11} aria-hidden />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -123,7 +139,7 @@ export function ScanProgress({ scan }: { scan: Scan }) {
   );
 }
 
-export function ChartView({ space, detail, changes, selected, latest, running, onSelect, onChanged, onFinding }: Props) {
+export function ChartView({ space, detail, changes, selected, latest, running, onSelect, onChanged, onFinding, onScan }: Props) {
   const [display, setDisplay] = useState<Display>(() => (window.innerWidth < 768 ? "table" : "chart"));
   const [arrangement, setArrangement] = useState<Arrangement>("address");
   const [query, setQuery] = useState("");
@@ -140,7 +156,7 @@ export function ChartView({ space, detail, changes, selected, latest, running, o
   useEffect(() => {
     if (!full) return;
     const leave = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || (event.target as Element).getAttribute?.("aria-expanded") === "true") return;
       if (selected !== null) onSelect(null);
       else setFull(false);
     };
@@ -148,55 +164,57 @@ export function ChartView({ space, detail, changes, selected, latest, running, o
     return () => window.removeEventListener("keydown", leave, true);
   }, [full, selected, onSelect]);
 
+  const notice = detail.hosts.length === 0 && ghosts;
+
   return (
     <div className="flex min-h-full flex-col">
       <PageHeader title="Network">
-        <Metrics detail={detail} latest={latest} />
+        <Metrics detail={detail} />
         <Segmented label="Display" value={display} onChange={setDisplay} items={[["chart", "Chart", Network], ["table", "Table", Table2], ["methods", "Discovery methods", Waypoints]]} />
       </PageHeader>
-      <section aria-label="Topology" className={full ? "fixed inset-0 z-40 flex flex-col bg-ink" : "relative mx-4 mb-4 flex min-h-[25rem] flex-1 flex-col overflow-hidden rounded-xl border border-line/70 bg-ink lg:mx-6"}>
-        <div className="flex flex-wrap items-center gap-2 border-b border-line/70 bg-surface px-3 py-2">
+      <section aria-label="Topology" className={full ? "fixed inset-0 z-40 flex flex-col bg-ink" : "relative flex min-h-[26rem] flex-1 flex-col overflow-hidden border-t border-line bg-ink"}>
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-deep/60 px-4 py-2 lg:px-6">
           <label className="relative">
-            <Search size={14} aria-hidden className="muted absolute left-3 top-2.5" />
-            <input className="field w-60 pl-8" type="search" placeholder="Address, name, port, service" aria-label="Search devices" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Search size={14} aria-hidden className="muted absolute left-2.5 top-2.5" />
+            <input className="field w-48 pl-8" type="search" placeholder="Search devices" aria-label="Search devices" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
-          <select className="field w-auto" aria-label="Filter by priority" value={level} onChange={(e) => setLevel(e.target.value)}>
-            <option value="">All priorities</option>
-            {LEVEL_ORDER.map((l) => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}
-          </select>
+          <Select label="Filter by priority" className="!w-40" value={level} onChange={setLevel} options={[{ value: "", label: "All priorities" }, ...LEVEL_ORDER.map((l) => ({ value: l, label: LEVEL_LABEL[l] }))]} />
           {display === "chart" && (
-            <select className="field w-auto" aria-label="Arrange by" value={arrangement} onChange={(e) => setArrangement(e.target.value as Arrangement)}>
-              <option value="address">Arrange by address</option>
-              <option value="role">Arrange by role</option>
-            </select>
+            <Select label="Arrange by" className="!w-44" value={arrangement} onChange={(v) => setArrangement(v as Arrangement)} options={[{ value: "address", label: "Arrange by address" }, { value: "role", label: "Arrange by role" }]} />
           )}
           {(query || level) && <span role="status" className="muted text-sm">{shown.length} of {detail.hosts.length} devices match</span>}
+          <div className="ml-auto"><Showing detail={detail} latest={latest} onScan={onScan} /></div>
         </div>
-        {detail.hosts.length === 0 && ghosts && (
-          <div className="p-2">
-            <Notice tone="warning" title="No devices answered">Devices seen before are drawn hatched. Not observed does not mean removed.</Notice>
-          </div>
-        )}
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          {detail.hosts.length === 0 && !ghosts ? (
-            <Empty title="No devices answered" icon={Radar}>Nothing replied to ICMP, TCP or ARP. Check that the lab machines are running on {detail.scope.interface}.</Empty>
-          ) : display === "chart" ? (
-            <div className="relative min-h-[22rem] flex-1">
-              <div className="absolute inset-0">
-                <Topology elements={elements} viewKey={`${space}-${detail.scan.id}-${arrangement}`} selected={selected} order={order} onSelect={onSelect} running={Boolean(running)} inset={host && window.innerWidth >= 900 ? 368 : 0} full={full} onFull={() => setFull(!full)} />
+        <div className="relative flex min-h-0 flex-1">
+          <div className="relative flex min-w-0 flex-1 flex-col">
+            {notice && (
+              <div className="p-2">
+                <Notice tone="warning" title="No devices answered">Devices seen before are drawn hatched. Not observed does not mean removed.</Notice>
               </div>
-              <div className="pointer-events-none absolute bottom-3 left-3 right-64 max-md:hidden"><Legend /></div>
-            </div>
-          ) : (
-            <Swap id={display} className="min-h-0 flex-1 overflow-x-auto bg-surface">
-              <div tabIndex={0}>{display === "table" ? <HostTable hosts={shown} selected={selected} onSelect={onSelect} /> : <Methods hosts={shown} />}</div>
-            </Swap>
-          )}
-          {running && <div className="absolute left-3 top-3 z-10 w-72"><ScanProgress scan={running} /></div>}
+            )}
+            {detail.hosts.length === 0 && !ghosts ? (
+              <Empty title="No devices answered" icon={Radar}>Nothing replied to ICMP, TCP or ARP. Check that the lab machines are running on {detail.scope.interface}.</Empty>
+            ) : display === "chart" ? (
+              <div className="relative min-h-[22rem] flex-1">
+                <motion.div key={full ? "full" : "inline"} className="absolute inset-0" initial={{ opacity: 0.4, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35, ease: EASE }}>
+                  <Topology elements={elements} viewKey={`${space}-${detail.scan.id}-${arrangement}`} selected={selected} order={order} onSelect={onSelect} running={Boolean(running)} full={full} onFull={() => setFull(!full)} />
+                </motion.div>
+                {running && <div className="absolute left-3 top-3 z-10 w-72"><ScanProgress scan={running} /></div>}
+                {arrangement === "address" && <p className="muted pointer-events-none absolute bottom-3 left-4 max-w-[60%] text-xs">{detail.scope.cidr.endsWith("/32") ? `Scope ${detail.scope.cidr}. Segment membership inferred` : `${detail.scope.cidr} segment, inferred. Clockwise by address`}</p>}
+              </div>
+            ) : (
+              <Swap id={display} className="min-h-0 flex-1 overflow-x-auto bg-surface">
+                <div tabIndex={0}>{display === "table" ? <HostTable hosts={shown} selected={selected} onSelect={onSelect} /> : <Methods hosts={shown} />}</div>
+              </Swap>
+            )}
+            {running && display !== "chart" && <div className="absolute bottom-3 left-3 z-10 w-72"><ScanProgress scan={running} /></div>}
+          </div>
           <AnimatePresence>
             {host && (
-              <motion.div key="inspector" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ duration: 0.35, ease: EASE }} className="absolute inset-y-2 right-2 z-20 flex w-[22rem] flex-col overflow-hidden rounded-xl border border-edge bg-surface/97 shadow-2xl max-[900px]:left-2 max-[900px]:w-auto [&>aside]:flex-1">
-                <Inspector key={host.asset_id} space={space} host={host} findings={detail.findings.filter((f) => f.asset_id === host.asset_id)} onClose={() => onSelect(null)} onChanged={onChanged} onFinding={onFinding} />
+              <motion.div key="inspector" initial={{ width: 0, opacity: 0 }} animate={{ width: "22rem", opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.38, ease: EASE }} className="relative shrink-0 overflow-hidden border-l border-line bg-deep max-[900px]:absolute max-[900px]:inset-y-0 max-[900px]:right-0 max-[900px]:z-20 max-[900px]:!w-full">
+                <div className="absolute inset-y-0 right-0 flex w-[22rem] flex-col max-[900px]:w-full [&>aside]:flex-1">
+                  <Inspector key={host.asset_id} space={space} host={host} findings={detail.findings.filter((f) => f.asset_id === host.asset_id)} onClose={() => onSelect(null)} onChanged={onChanged} onFinding={onFinding} />
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

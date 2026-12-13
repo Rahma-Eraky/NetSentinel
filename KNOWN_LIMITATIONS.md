@@ -46,6 +46,8 @@
 - Figures count up when they appear, so a screenshot taken in the first second can show a smaller number.
 - Above about 60 devices the topology drops node glow and, when zoomed out, labels. Zoom in or use the table.
 - The waves and moving dots on the topology are decoration, not measured traffic.
+- The capture replay keeps a conversation lit from its first to its last packet; the analysis does not store what happened between them. The map draws the 14 largest address pairs.
+- The overlap circles show counts of distinct CVEs. With one shared CVE out of over a hundred, the shared area is very small, so select it with the button under the circles.
 
 - The chart shows one broadcast segment. It is not a physical topology.
 - Beyond roughly 40 devices the ring becomes large. Use search, filters or the table.

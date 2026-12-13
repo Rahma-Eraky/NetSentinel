@@ -14,8 +14,8 @@ const LEVEL_STYLE: Record<Level, string> = {
 };
 
 export const LEVEL_COLOR: Record<Level, string> = {
-  critical: "#ff3b55",
-  high: "#ff7829",
+  critical: "#ff365d",
+  high: "#ff7b25",
   medium: "#eab308",
   low: "#60a5fa",
   unassessed: "#94a3b8",
@@ -26,7 +26,7 @@ export const LEVEL_COLOR: Record<Level, string> = {
 export function LevelMark({ level, score, label = true }: { level: Level; score?: number | null; label?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span aria-hidden className={`ident inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-2 text-xs font-semibold ${LEVEL_STYLE[level]}`}>
+      <span aria-hidden className={`ident inline-flex h-6 min-w-6 items-center justify-center rounded-sm border px-1.5 text-xs font-semibold ${LEVEL_STYLE[level]}`}>
         {score === null || score === undefined ? LEVEL_LETTER[level] : score.toFixed(1)}
       </span>
       <span className={label ? "" : "sr-only"}>{LEVEL_LABEL[level]}</span>
@@ -42,7 +42,7 @@ const GRADE_STYLE: Record<Grade, string> = {
 
 export function GradeMark({ grade }: { grade: Grade }) {
   return (
-    <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 text-xs leading-5 ${GRADE_STYLE[grade]}`} title={GRADE_MEANING[grade]}>
+    <span className={`chip ${GRADE_STYLE[grade]}`} title={GRADE_MEANING[grade]}>
       {GRADE_LABEL[grade]}
     </span>
   );
@@ -71,7 +71,7 @@ export function Notice({ tone = "info", title, children }: { tone?: "info" | "wa
 export function Empty({ title, children, icon: Icon = SearchX }: { title: string; children?: ReactNode; icon?: LucideIcon }) {
   return (
     <div className="enter m-auto max-w-md p-8 text-center">
-      <span aria-hidden className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full border border-line bg-surface text-cyan">
+      <span aria-hidden className="mx-auto mb-4 flex size-14 items-center justify-center rounded-xl border border-line bg-surface text-cyan">
         <Icon size={26} />
       </span>
       <h2>{title}</h2>

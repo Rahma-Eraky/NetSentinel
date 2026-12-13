@@ -1,18 +1,19 @@
-import { CircleHelp, FlaskConical, PlugZap, Plus, Radar, ShieldCheck } from "lucide-react";
+import { FlaskConical, PlugZap, Plus, Radar, ShieldCheck } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, useResource } from "./api";
 import { ScanDialog, ScopeDialog } from "./components/Dialogs";
 import { RunningBadge, Sidebar, type View } from "./components/Shell";
 import { Segmented, Tabs } from "./design/layout";
-import { Drawer, Popover, Swap, Toaster } from "./design/motion";
+import { Popover, Swap, Toaster } from "./design/motion";
+import { Select } from "./design/select";
+import { Logo } from "./components/Logo";
 import { Empty, Loading, Notice } from "./design/marks";
 import type { ChangeEvent, Scan, ScanDetail, Scope, Space, Status } from "./types";
 import { ChangesView } from "./views/ChangesView";
 import { ChartView, ScanProgress } from "./views/ChartView";
 import { CompareView } from "./views/CompareView";
 import { FindingsView } from "./views/FindingsView";
-import { LearnView } from "./views/LearnView";
 import { LogView } from "./views/LogView";
 import { OpenVasView } from "./views/OpenVasView";
 import { ReportsView } from "./views/ReportsView";
@@ -30,7 +31,6 @@ export function App({ hasToken }: { hasToken: boolean }) {
   const [dialog, setDialog] = useState<"scan" | "scope" | null>(null);
   const [problem, setProblem] = useState("");
   const [source, setSource] = useState<"own" | "openvas">("own");
-  const [help, setHelp] = useState(false);
   const scroller = useRef<HTMLElement>(null);
 
   const status = useResource<Status>(hasToken ? "/status" : null);
@@ -146,6 +146,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
         selected={asset}
         onSelect={setAsset}
         onChanged={changed}
+        onScan={setScanId}
         onFinding={(id) => {
           setFinding(id);
           setView("findings");
@@ -167,14 +168,14 @@ export function App({ hasToken }: { hasToken: boolean }) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className={`relative z-30 flex min-h-14 flex-wrap items-center gap-2 border-b bg-deep px-4 py-2 lg:px-6 ${demo ? "border-medium/60" : "border-line"}`}>
           <p className="flex items-center gap-2 font-semibold sm:hidden">
-            <img src="/mark.svg" alt="" className="size-7" /><span className="max-[420px]:sr-only">NetSentinel</span>
+            <Logo className="size-7" /><span className="max-[420px]:sr-only">NetSentinel</span>
           </p>
           <Segmented label="Workspace" value={space} onChange={switchSpace} items={[["live", "Live"], ["demo", "Demo"]]} />
           {demo && (
             <Popover
               align="left"
               label="Demo data, what this shows"
-              buttonClass="flex items-center gap-1.5 rounded-full border border-medium/60 bg-medium/10 px-3 py-1.5 text-xs font-medium text-medium transition-colors hover:bg-medium/20"
+              buttonClass="flex items-center gap-1.5 rounded-md border border-medium/60 bg-medium/10 px-3 py-1.5 text-xs font-medium text-medium transition-colors hover:bg-medium/20"
               button={<><FlaskConical size={13} aria-hidden />Demo data</>}
             >
               {() => (
@@ -186,17 +187,13 @@ export function App({ hasToken }: { hasToken: boolean }) {
             </Popover>
           )}
           {Boolean(scopes.data?.length) && (
-            <label className="flex min-w-0 items-center max-sm:flex-1">
-              <span className="sr-only">Scope</span>
-              <select className="field ident w-auto max-sm:w-full max-sm:px-2 max-sm:!text-xs" value={scope?.id ?? ""} onChange={(e) => { setScopeId(Number(e.target.value)); setScanId(null); setAsset(null); setPair(null); }}>
-                {scopes.data?.map((s) => <option key={s.id} value={s.id}>{s.cidr} on {s.interface}</option>)}
-              </select>
-            </label>
+            <div className="flex min-w-0 items-center max-sm:min-w-[9.5rem] max-sm:flex-1">
+              <Select label="Scope" className="ident !w-auto max-sm:!w-full max-sm:!px-2 max-sm:!text-xs" value={String(scope?.id ?? "")} onChange={(v) => { setScopeId(Number(v)); setScanId(null); setAsset(null); setPair(null); }} options={(scopes.data ?? []).map((s) => ({ value: String(s.id), label: `${s.cidr} on ${s.interface}` }))} />
+            </div>
           )}
           {space === "live" && scope && <button className="btn btn-icon max-sm:order-1" aria-label="Add scope" title="Add scope" onClick={() => setDialog("scope")}><Plus size={15} aria-hidden /></button>}
           <div className="ml-auto flex items-center gap-2 max-sm:order-2">
             {showsScan && current && <ScanHistory scans={scans.data ?? []} selected={current.id} onSelect={(id) => { setScanId(id); setFinding(null); }} onCompare={compare} />}
-            <button className="btn btn-icon" aria-label="Reading the results" title="Reading the results" onClick={() => setHelp(true)}><CircleHelp size={15} aria-hidden /></button>
             {running ? (
               <RunningBadge phase={running.phase} progress={running.progress} onCancel={() => api.post(`/live/scans/${running.id}/cancel`).then(reloadScans, (e: Error) => setProblem(e.message))} />
             ) : (
@@ -217,9 +214,6 @@ export function App({ hasToken }: { hasToken: boolean }) {
         </main>
       </div>
 
-      <Drawer open={help} onClose={() => setHelp(false)} label="Help">
-        <LearnView />
-      </Drawer>
       <Toaster />
       {dialog === "scope" && status.data && (
         <ScopeDialog status={status.data} onClose={() => setDialog(null)} onCreated={(created) => { setDialog(null); setSpace("live"); setScopeId(created.id); scopes.reload(); }} />

@@ -2,6 +2,7 @@ import { BrainCircuit, Gauge, ListChecks, Sigma } from "lucide-react";
 import { useState } from "react";
 import { Stat } from "../design/layout";
 import { Collapse } from "../design/motion";
+import { Select } from "../design/select";
 import { Loading, Notice } from "../design/marks";
 import { clock, plural } from "../format";
 import type { ActivityWindow, AnomalyResult, CaptureBrief, CaptureDetail } from "../types";
@@ -24,7 +25,7 @@ function Scores({ windows }: { windows: ActivityWindow[] }) {
       <p className="muted text-xs">Higher means easier to isolate from the baseline. A score is not a probability of attack.</p>
       <div className="relative mt-2 h-44" onPointerLeave={() => setHover(null)}>
         <svg className="size-full" role="img" aria-label={`Scores of ${windows.length} windows over time, ${windows.filter((w) => w.flagged).length} flagged by the model`}>
-          {[10, 50, 90].map((line) => <line key={line} x1="0" x2="100%" y1={`${line}%`} y2={`${line}%`} stroke="#252a30" strokeDasharray="3 5" />)}
+          {[10, 50, 90].map((line) => <line key={line} x1="0" x2="100%" y1={`${line}%`} y2={`${line}%`} stroke="#262c33" strokeDasharray="3 5" />)}
           {ordered.map((w) => (
             <circle
               key={`${w.source}-${w.start}`}
@@ -32,7 +33,7 @@ function Scores({ windows }: { windows: ActivityWindow[] }) {
               cy={`${y(w)}%`}
               r={hover === w ? 7 : w.flagged ? 5 : w.also.length ? 4 : 2.5}
               fill={w.flagged ? "#8b5cf6" : w.also.length ? "transparent" : "#4b5563"}
-              stroke={w.flagged ? "#a78bfa" : w.also.length ? "#ff7829" : "none"}
+              stroke={w.flagged ? "#a78bfa" : w.also.length ? "#ff7b25" : "none"}
               strokeWidth="1.5"
               onPointerEnter={() => setHover(w)}
               className="dot"
@@ -78,16 +79,13 @@ export function AnomalyView({ capture, others, baseline, onBaseline, result, err
         <div className="flex flex-wrap items-center gap-4">
           <span aria-hidden className="flex size-10 items-center justify-center rounded-full border border-violet/60 bg-violet/15 text-lilac"><BrainCircuit size={19} /></span>
           <div className="mr-auto min-w-0">
-            <h2>Unusual activity</h2>
+            <h2 className="flex flex-wrap items-center gap-2">Unusual activity<span className="chip border-violet/70 text-lilac">Machine learning</span></h2>
             <p className="muted text-xs">Unusual is not the same as malicious.</p>
           </div>
-          <label className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="muted">Compare {capture.name} with normal traffic from</span>
-            <select className="field w-auto" value={baseline ?? ""} onChange={(e) => onBaseline(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">choose a baseline</option>
-              {others.map((c) => <option key={c.id} value={c.id}>{c.name}, {plural(c.windows, "window")}</option>)}
-            </select>
-          </label>
+            <Select label="Baseline capture" className="!w-auto max-w-full" value={String(baseline ?? "")} onChange={(v) => onBaseline(v ? Number(v) : null)} options={[{ value: "", label: "choose a baseline" }, ...others.map((c) => ({ value: String(c.id), label: `${c.name}, ${plural(c.windows, "window")}` }))]} />
+          </div>
         </div>
         <Collapse title={<span className="text-sm text-lilac">How this works</span>}>
           <p className="muted max-w-3xl text-sm">An Isolation Forest learns how each host behaves in five-second windows of the baseline, then marks windows that are easier to isolate than 99% of them. It can only be as normal as the baseline you choose.</p>
@@ -101,7 +99,7 @@ export function AnomalyView({ capture, others, baseline, onBaseline, result, err
       )}
       {result && (
         <>
-          <p role="status" className="enter rounded-full border border-violet/40 bg-violet/10 px-4 py-2 text-sm">{plural(byModel, "window")} of {windows.length} flagged by the model, {flagged.length - byModel} more by a simpler detector only.</p>
+          <p role="status" className="enter rounded-lg border border-violet/40 bg-violet/10 px-4 py-2 text-sm">{plural(byModel, "window")} of {windows.length} flagged by the model, {flagged.length - byModel} more by a simpler detector only.</p>
           <div className="stagger grid gap-3 sm:grid-cols-3">
             <Stat icon={Sigma} label="Windows compared" value={windows.length} hint={`against ${plural(result.baseline_windows, "baseline window")}`} />
             <Stat icon={BrainCircuit} label="Flagged by the model" value={byModel} hint="Isolation Forest" tint="text-lilac" />

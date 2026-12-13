@@ -1,4 +1,4 @@
-import { CircleHelp, Crosshair, Maximize, Minimize2, LocateFixed, Minus, Monitor, Pause, Play, Plus, Router, Server, type LucideIcon } from "lucide-react";
+import { CircleHelp, Crosshair, Maximize, Minimize2, LocateFixed, Minus, Monitor, Pause, Play, Plus, Router, Server, KeyRound, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { LEVEL_COLOR } from "../design/marks";
@@ -10,6 +10,8 @@ const ICONS: Record<string, LucideIcon> = { server: Server, workstation: Monitor
 const LEVELS = ["critical", "high", "medium", "low"] as const;
 const MOVING_LINKS = 40;
 const LARGE = 60;
+const FEW = 3;
+const RINGS = [115, 230, 345, 460];
 
 interface View {
   x: number;
@@ -27,17 +29,17 @@ interface Props {
   order: number[];
   onSelect: (assetId: number | null) => void;
   running?: boolean;
-  inset?: number;
   full?: boolean;
   onFull?: () => void;
 }
 
-export function Topology({ elements, viewKey, selected, order, onSelect, running = false, inset = 0, full = false, onFull }: Props) {
+export function Topology({ elements, viewKey, selected, order, onSelect, running = false, full = false, onFull }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 900, h: 520 });
   const [own, setOwn] = useState<View | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [moving, setMoving] = useState(true);
+  const [key, setKey] = useState(false);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   const reduced = useReducedMotion();
@@ -53,23 +55,25 @@ export function Topology({ elements, viewKey, selected, order, onSelect, running
     const xs = [0];
     const ys = [0];
     for (const node of nodes) {
-      xs.push((node.position as Point).x - 70, (node.position as Point).x + 70);
-      ys.push((node.position as Point).y - 46, (node.position as Point).y + 80);
+      xs.push((node.position as Point).x - 90, (node.position as Point).x + 90);
+      ys.push((node.position as Point).y - 58, (node.position as Point).y + 100);
     }
-    if (segment) {
+    xs.push(-100, 100);
+    ys.push(-70, 100);
+    if (segment && !segment.data.few) {
       xs.push(-Number(segment.data.width) / 2, Number(segment.data.width) / 2);
       ys.push(-Number(segment.data.height) / 2 - 20, Number(segment.data.height) / 2);
     }
     const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const room = { w: Math.max(240, size.w - inset - 60), h: Math.max(200, size.h - 56) };
-    const k = clamp(Math.min(room.w / (right - left), room.h / (bottom - top)), 0.12, 1.55);
-    return { k, x: (size.w - inset) / 2 - ((left + right) / 2) * k, y: size.h / 2 - ((top + bottom) / 2) * k };
-  }, [elements, size, inset]);
+    const room = { w: Math.max(240, size.w - 110), h: Math.max(200, size.h - 40) };
+    const k = clamp(Math.min(room.w / (right - left), room.h / (bottom - top)), 0.12, 1.45);
+    return { k, x: size.w / 2 - ((left + right) / 2) * k, y: size.h / 2 - ((top + bottom) / 2) * k };
+  }, [elements, size]);
   const view = own ?? fitted;
   const latest = useRef(view);
   latest.current = view;
 
-  useEffect(() => setOwn(null), [viewKey, inset, full]);
+  useEffect(() => setOwn(null), [viewKey, full]);
 
   const zoomAt = (factor: number, x: number, y: number) => {
     const from = latest.current;
@@ -149,30 +153,28 @@ export function Topology({ elements, viewKey, selected, order, onSelect, running
         <svg className="size-full">
           <defs>
             <radialGradient id="halo">
-              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+              <stop offset="0%" stopColor="#20c9df" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#20c9df" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0" />
-              <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.45" />
-            </linearGradient>
             <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="7" height="7" fill="#171a1e" />
+              <rect width="7" height="7" fill="#181b20" />
               <rect width="2" height="7" fill="#2f353d" />
             </pattern>
           </defs>
           <g style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transition: dragging || reduced ? "none" : "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" }}>
-            <circle r="230" fill="url(#halo)" />
-            {segment && (
-              <g aria-hidden>
-                <motion.ellipse initial={{ opacity: 0 }} animate={{ opacity: 1, rx: Number(segment.data.width) / 2, ry: Number(segment.data.height) / 2 }} transition={{ duration: 0.8, ease: EASE }} rx={Number(segment.data.width) / 2} ry={Number(segment.data.height) / 2} fill="none" stroke="#4b5563" strokeDasharray="6 9" strokeWidth="1.2" />
-                <text y={-Number(segment.data.height) / 2 - 14} textAnchor="middle" fill="#94a3b8" className="font-mono text-[12px]">{segment.data.label}</text>
-              </g>
+            <circle r="260" fill="url(#halo)" />
+            <g aria-hidden fill="none" stroke="#20c9df">
+              {RINGS.map((r, i) => <motion.circle key={r} r={r} strokeOpacity={0.13 - i * 0.025} initial={reduced ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.9, delay: i * 0.08, ease: EASE }} />)}
+              <path d="M-480 0H480M0-480V480" strokeOpacity="0.05" />
+            </g>
+            {segment && !segment.data.few && (
+              <motion.ellipse aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1, rx: Number(segment.data.width) / 2, ry: Number(segment.data.height) / 2 }} transition={{ duration: 0.8, ease: EASE }} rx={Number(segment.data.width) / 2} ry={Number(segment.data.height) / 2} fill="none" stroke="#4b5563" strokeDasharray="6 9" strokeWidth="1.2" />
             )}
-            {animate && [0, 1.6, 3.2].map((delay) => <circle key={delay} aria-hidden r="46" fill="none" stroke="#22d3ee" strokeWidth="1" className="wave" style={{ animationDelay: `${delay}s`, opacity: 0 }} />)}
+            {animate && [0, 1.6, 3.2].map((delay) => <circle key={delay} aria-hidden r="52" fill="none" stroke="#20c9df" strokeWidth="1.4" className="wave" style={{ animationDelay: `${delay}s`, opacity: 0 }} />)}
             {running && !reduced && (
               <g aria-hidden className="sweep">
-                <path d="M0 0 L190 0 A190 190 0 0 1 134 134 Z" fill="url(#sweep)" />
+                {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d="M0 0 L345 0 A345 345 0 0 1 331 97 Z" fill="#20c9df" fillOpacity={0.022 + i * 0.022} transform={`rotate(${i * 12})`} />)}
+                <path d="M0 0 L345 0" stroke="#20c9df" strokeWidth="2" transform="rotate(76)" />
               </g>
             )}
 
@@ -191,13 +193,14 @@ export function Topology({ elements, viewKey, selected, order, onSelect, running
                     animate={observed ? { pathLength: 1, d } : { opacity: 1, d }}
                     transition={{ duration: 0.7, ease: EASE }}
                     fill="none"
-                    stroke={observed ? "#22d3ee" : "#94a3b8"}
+                    stroke={observed ? "#20c9df" : "#94a3b8"}
                     strokeOpacity={active ? 0.95 : 0.38}
                     strokeWidth={active ? 2.6 : 1.5}
                     strokeDasharray={observed ? undefined : "5 6"}
                   />
+                  {active && !reduced && <path d={d} fill="none" stroke="#e6fcff" strokeOpacity="0.55" strokeWidth="1.4" className="flow" />}
                   {drift && (
-                    <circle r="2.6" fill="#22d3ee" opacity="0.85">
+                    <circle r="2.6" fill="#20c9df" opacity="0.85">
                       <animateMotion dur="4.5s" begin={`${-(drifting % 9) * 0.5}s`} repeatCount="indefinite" path={d} />
                     </circle>
                   )}
@@ -207,9 +210,9 @@ export function Topology({ elements, viewKey, selected, order, onSelect, running
 
             {sensor && (
               <g data-node onPointerEnter={() => setHover("sensor")} onPointerLeave={() => setHover(null)}>
-                <circle r="38" fill="#101215" stroke="#22d3ee" strokeWidth="2.2" style={{ filter: "drop-shadow(0 0 14px rgb(34 211 238 / 0.55))" }} />
-                <circle r="30" fill="none" stroke="#22d3ee" strokeOpacity="0.3" />
-                <Crosshair x={-17} y={-17} width={34} height={34} color="#22d3ee" strokeWidth={1.6} aria-hidden />
+                <circle r="38" fill="#111417" stroke="#20c9df" strokeWidth="2.2" style={{ filter: "drop-shadow(0 0 14px rgb(32 201 223 / 0.55))" }} />
+                <circle r="30" fill="none" stroke="#20c9df" strokeOpacity="0.3" />
+                <Crosshair x={-17} y={-17} width={34} height={34} color="#20c9df" strokeWidth={1.6} aria-hidden />
                 <text y="56" textAnchor="middle" fill="#f1f5f9" className="text-[13px] font-medium">This sensor</text>
                 {sensor.data.ip && <text y="72" textAnchor="middle" fill="#94a3b8" className="font-mono text-[11px]">{sensor.data.ip}</text>}
               </g>
@@ -222,7 +225,7 @@ export function Topology({ elements, viewKey, selected, order, onSelect, running
                 const level = (data.level ?? "unknown") as Level;
                 const unknown = level === "unknown" || level === "unassessed";
                 const missing = classes.includes("missing");
-                const color = unknown ? "#94a3b8" : level === "none" ? "#22d3ee" : LEVEL_COLOR[level];
+                const color = unknown ? "#94a3b8" : level === "none" ? "#20c9df" : LEVEL_COLOR[level];
                 const id = data.id.startsWith("a") ? Number(data.id.slice(1)) : null;
                 const chosen = id !== null && id === selected;
                 const active = chosen || hover === data.id;
@@ -244,12 +247,17 @@ export function Topology({ elements, viewKey, selected, order, onSelect, running
                           onPointerLeave={() => setHover(null)}
                         >
                           <g style={{ transform: active ? "scale(1.14)" : "scale(1)", transition: "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)" }}>
-                            {level === "critical" && animate && <circle r="34" fill="none" stroke={color} strokeWidth="2" className="pulse" />}
-                            {chosen && <circle r="45" fill="none" stroke="#22d3ee" strokeWidth="1.5" strokeDasharray="10 8" className={animate ? "spin" : ""} />}
+                            {(level === "critical" || level === "high") && animate && <circle r="34" fill="none" stroke={color} strokeWidth={level === "critical" ? 2.4 : 1.4} className="pulse" style={level === "high" ? { animationDuration: "3.4s" } : undefined} />}
+                            {chosen && (
+                              <motion.g initial={reduced ? false : { scale: 1.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 20 }}>
+                                <circle r="45" fill="none" stroke="#20c9df" strokeWidth="1.8" strokeDasharray="18 10" className={animate ? "spin" : ""} />
+                                <path d="M-58 0h9M49 0h9M0-58v9M0 49v9" stroke="#20c9df" strokeWidth="1.8" />
+                              </motion.g>
+                            )}
                             {active && <circle r="39" fill={color} opacity="0.14" />}
                             <circle
                               r="33"
-                              fill={unknown ? "url(#hatch)" : "#171a1e"}
+                              fill={unknown ? "url(#hatch)" : "#181b20"}
                               stroke={color}
                               strokeWidth={unknown ? 1.5 : 2.4}
                               strokeDasharray={missing || classes.includes("membership-inferred") ? "5 5" : undefined}
@@ -258,15 +266,16 @@ export function Topology({ elements, viewKey, selected, order, onSelect, running
                             <Icon x={-16} y={-16} width={32} height={32} color={unknown ? "#cbd5e1" : color} strokeWidth={1.7} aria-hidden />
                             {data.score && (
                               <g transform="translate(26 -27)" aria-hidden>
-                                <rect x="-19" y="-9" width="38" height="18" rx="9" fill="#08090b" stroke={color} />
+                                <rect x="-19" y="-9" width="38" height="18" rx="9" fill="#090b0d" stroke={color} />
                                 <text y="4" textAnchor="middle" fill={color} className="font-mono text-[10.5px] font-semibold">{data.score.replace(/\s+/g, " ")}</text>
                               </g>
                             )}
                           </g>
                           {(labelled || active) && (
                             <g>
-                              <text y="54" textAnchor="middle" fill="#f1f5f9" className="font-mono text-[13px]" stroke="#08090b" strokeWidth="4" style={{ paintOrder: "stroke" }}>{data.ip}</text>
-                              <text y="70" textAnchor="middle" fill={classes.includes("fresh") ? "#22d3ee" : "#94a3b8"} className="text-[12px]" stroke="#08090b" strokeWidth="4" style={{ paintOrder: "stroke" }}>{classes.includes("fresh") ? `new, ${data.name.replace(/^new, /, "")}` : data.name}</text>
+                              <text y="54" textAnchor="middle" fill="#f1f5f9" className="font-mono text-[13px]" stroke="#090b0d" strokeWidth="4" style={{ paintOrder: "stroke" }}>{data.ip}</text>
+                              <text y="70" textAnchor="middle" fill={classes.includes("fresh") ? "#20c9df" : "#94a3b8"} className="text-[12px]" stroke="#090b0d" strokeWidth="4" style={{ paintOrder: "stroke" }}>{data.name}</text>
+                              {nodes.length <= FEW && data.facts && <text y="86" textAnchor="middle" fill="#94a3b8" className="font-mono text-[10.5px]" stroke="#090b0d" strokeWidth="4" style={{ paintOrder: "stroke" }}>{data.facts}</text>}
                             </g>
                           )}
                         </g>
@@ -295,9 +304,17 @@ export function Topology({ elements, viewKey, selected, order, onSelect, running
           </motion.div>
         )}
       </AnimatePresence>
-      <div className="absolute bottom-3 flex gap-1 transition-[right] duration-300" style={{ right: 12 + inset }}>
-        <button className="btn btn-icon" onClick={() => zoomAt(1.3, (size.w - inset) / 2, size.h / 2)} aria-label="Zoom in" title="Zoom in"><Plus size={15} /></button>
-        <button className="btn btn-icon" onClick={() => zoomAt(1 / 1.3, (size.w - inset) / 2, size.h / 2)} aria-label="Zoom out" title="Zoom out"><Minus size={15} /></button>
+      <AnimatePresence>
+        {key && (
+          <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }} transition={{ duration: 0.2, ease: EASE }} className="absolute bottom-3 right-14 z-10 max-w-[min(17rem,calc(100%-4.5rem))] rounded-lg border border-edge bg-deep/96 p-3 shadow-2xl">
+            <Legend />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="absolute bottom-3 right-3 flex flex-col gap-1">
+        <button className="btn btn-icon" onClick={() => setKey(!key)} aria-expanded={key} aria-label="Chart key" title="Chart key"><KeyRound size={15} /></button>
+        <button className="btn btn-icon" onClick={() => zoomAt(1.3, size.w / 2, size.h / 2)} aria-label="Zoom in" title="Zoom in"><Plus size={15} /></button>
+        <button className="btn btn-icon" onClick={() => zoomAt(1 / 1.3, size.w / 2, size.h / 2)} aria-label="Zoom out" title="Zoom out"><Minus size={15} /></button>
         <button className="btn btn-icon" onClick={() => setOwn(null)} aria-label="Fit chart" title="Fit chart"><LocateFixed size={15} /></button>
         {!reduced && <button className="btn btn-icon" onClick={() => setMoving(!moving)} aria-pressed={moving} aria-label="Decorative motion" title={moving ? "Pause decorative motion" : "Play decorative motion"}>{moving ? <Pause size={15} /> : <Play size={15} />}</button>}
         {onFull && <button className="btn btn-icon" onClick={onFull} aria-pressed={full} aria-label="Fullscreen" title={full ? "Leave fullscreen" : "Fullscreen"}>{full ? <Minimize2 size={15} /> : <Maximize size={15} />}</button>}
@@ -311,14 +328,14 @@ export function Legend() {
     <svg width="22" height="8" aria-hidden><path d="M0 4h22" stroke={color} strokeWidth="2" strokeDasharray={dash} /></svg>
   );
   return (
-    <ul className="muted flex flex-wrap items-center gap-x-4 gap-y-1 text-xs" aria-label="Chart legend">
-      <li className="flex items-center gap-1.5">{line("", "#22d3ee")}Observed</li>
-      <li className="flex items-center gap-1.5">{line("4 3", "#94a3b8")}Inferred</li>
-      <li className="flex items-center gap-1.5"><span aria-hidden className="hatched inline-block size-3 rounded-full border border-muted" />Unknown</li>
-      <li className="flex items-center gap-2">
-        {LEVELS.map((level) => <span key={level} className="inline-flex items-center gap-1"><span aria-hidden className="size-2 rounded-full" style={{ background: LEVEL_COLOR[level] }} />{level}</span>)}
+    <ul className="muted space-y-1.5 text-xs" aria-label="Chart legend">
+      <li className="flex items-center gap-2">{line("", "#20c9df")}Observed by this sensor</li>
+      <li className="flex items-center gap-2">{line("4 3", "#94a3b8")}Inferred</li>
+      <li className="flex items-center gap-2"><span aria-hidden className="hatched inline-block size-3 rounded-full border border-muted" />Unknown or not observed</li>
+      <li className="flex flex-wrap items-center gap-x-3">
+        {LEVELS.map((level) => <span key={level} className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full" style={{ background: LEVEL_COLOR[level] }} />{level}</span>)}
       </li>
-      <li>Moving dots are decoration, not traffic</li>
+      <li className="border-t border-line pt-1.5">Waves and moving dots are decoration, not traffic</li>
     </ul>
   );
 }

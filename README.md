@@ -60,3 +60,6 @@ backend/.venv/bin/python scripts/evaluate_anomaly.py data/lab-new/baseline.pcap 
 ```
 
 The first command turns on the VM's adapter trace, sends ordinary requests and then scans and bursts to that one host for about 35 minutes, and turns the trace off again. It needs no root. Run it only against a lab machine you are authorised to test.
+## Reading the results
+
+- [Reading the results](docs/READING_THE_RESULTS.md): short notes on what the results do and do not show.
