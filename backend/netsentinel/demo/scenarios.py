@@ -61,7 +61,7 @@ SCENARIOS = [
     {
         "title": "After remediation",
         "duration": 131,
-        "lesson": "FTP and Telnet were disabled, MySQL was bound to localhost, the web server stopped announcing its version and the unknown machine was removed. Compare with the baseline to see the exposure fall.",
+        "lesson": "FTP and Telnet were disabled, MySQL was bound to localhost, the web server stopped announcing its version and the unknown machine was removed. Compare with the baseline: hiding a version patches nothing, so the Apache CVEs show as not rechecked rather than resolved.",
         "hosts": [host(10, [SSH_OLD, HTTP_QUIET, SMB], name="files.demo.lab", os=LINUX, scripts=SIGNING), WEB, DESKTOP, SILENT],
     },
 ]

@@ -1,0 +1,140 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+const token = () => readFileSync(join(process.env.NETSENTINEL_E2E_DATA as string, "token"), "utf8").trim();
+const errors: string[] = [];
+
+test.beforeEach(({ page }) => {
+  errors.length = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+async function openDemo(page: Page) {
+  await page.goto(`/#token=${token()}`);
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await expect(page.getByTestId("topology")).toBeVisible();
+}
+
+const view = (page: Page, name: string) => page.getByRole("navigation", { name: "Views" }).getByRole("button", { name: new RegExp(`^${name}`) });
+
+test("a tab without the token cannot read anything", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "This tab is not connected" })).toBeVisible();
+  expect((await request.get("/api/demo/scans")).status()).toBe(401);
+});
+
+test("the chart renders and can be driven from the keyboard", async ({ page }) => {
+  await openDemo(page);
+  const box = await page.getByTestId("topology").boundingBox();
+  expect(box?.height).toBeGreaterThan(300);
+  await page.getByTestId("topology").focus();
+  await page.keyboard.press("ArrowRight");
+  const panel = page.getByRole("complementary", { name: "Device 10.77.0.10" });
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("complementary", { name: "Device 10.77.0.20" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("complementary")).toHaveCount(0);
+});
+
+test("clicking a node opens its evidence, ports and findings", async ({ page }) => {
+  await openDemo(page);
+  await page.waitForTimeout(400);
+  const point = await page.evaluate(() => (window as any).netsentinelChart.nodes("node.host.role-server")[0].renderedPosition());
+  await page.getByTestId("topology").click({ position: point });
+  const panel = page.getByRole("complementary", { name: /Device 10\.77\.0\./ });
+  await expect(panel.getByText("How it was found")).toBeVisible();
+  await panel.getByRole("tab", { name: "Ports" }).click();
+  await expect(panel.getByText("tcp/22")).toBeVisible();
+  await panel.getByRole("tab", { name: /Findings/ }).click();
+  await expect(panel.getByRole("button").first()).toBeVisible();
+});
+
+test("search and the table view find devices by service", async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole("button", { name: "Table" }).click();
+  await page.getByRole("searchbox", { name: "Search devices" }).fill("ms-wbt-server");
+  await expect(page.getByText("1 of 4 devices match")).toBeVisible();
+  await expect(page.getByRole("row", { name: /10\.77\.0\.30/ })).toBeVisible();
+});
+
+test("a silent host is shown as found by ARP only", async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole("button", { name: "Discovery methods" }).click();
+  await expect(page.getByText("Only ARP found 10.77.0.41.", { exact: false })).toBeVisible();
+});
+
+test("findings can be investigated with evidence and remediation", async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole("button", { name: /Scan 1, standard/ }).click();
+  await view(page, "Findings").click();
+  await page.getByRole("searchbox", { name: "Search findings" }).fill("vsftpd");
+  const article = page.getByRole("article");
+  await expect(article.getByRole("heading", { name: "CVE-2011-2523 in vsftpd 2.3.4" })).toBeVisible();
+  for (const heading of ["Why it matters", "What to do", "Evidence", "References"]) await expect(article.getByRole("heading", { name: heading })).toBeVisible();
+});
+
+test("changes lead to the affected device and can be reviewed", async ({ page }) => {
+  await openDemo(page);
+  await view(page, "Changes").click();
+  const row = page.getByRole("listitem").filter({ hasText: "New device at 10.77.0.77" }).last();
+  await row.getByRole("button", { name: "Mark reviewed" }).click();
+  await expect(row.getByRole("button", { name: "Mark unreviewed" })).toBeVisible();
+  await row.getByRole("button", { name: "Investigate" }).click();
+  await expect(page.getByRole("complementary", { name: "Device 10.77.0.77" })).toBeVisible();
+});
+
+test("before and after shows reduced exposure without claiming unpatched software is fixed", async ({ page }) => {
+  await openDemo(page);
+  await view(page, "Compare").click();
+  await expect(page.getByRole("row", { name: /Open ports/ })).toContainText("11");
+  await expect(page.getByRole("row", { name: /Open ports/ })).toContainText("8");
+  await expect(page.getByRole("heading", { name: /Not rechecked/ })).toBeVisible();
+});
+
+test("reports download as PDF and JSON", async ({ page }) => {
+  await openDemo(page);
+  await view(page, "Report").click();
+  for (const kind of ["PDF", "JSON"]) {
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: `Download ${kind}` }).click()]);
+    expect(download.suggestedFilename()).toBe(`netsentinel-demo-scan-3.${kind.toLowerCase()}`);
+    const body = readFileSync(await download.path());
+    expect(body.length).toBeGreaterThan(2000);
+    if (kind === "PDF") expect(body.subarray(0, 4).toString()).toBe("%PDF");
+    else expect(JSON.parse(body.toString()).data_kind).toContain("demonstration");
+  }
+});
+
+test("live workspace refuses a public scope and will not scan without passing checks", async ({ page }) => {
+  await page.goto(`/#token=${token()}`);
+  await page.getByRole("button", { name: "Register scope" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill("Lab");
+  await dialog.getByLabel(/Network in CIDR/).fill("8.8.8.0/24");
+  await dialog.getByLabel("Who authorised").fill("Browser test, nothing will be sent.");
+  await dialog.getByRole("button", { name: "Register scope" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("not inside a private range");
+  await dialog.getByLabel(/Network in CIDR/).fill("192.168.56.0/24");
+  await dialog.getByRole("button", { name: "Register scope" }).click();
+  await page.getByRole("button", { name: "New scan" }).first().click();
+  const scan = page.getByRole("dialog");
+  await scan.getByLabel(/I am authorised/).check();
+  await scan.getByLabel(/no NAT or bridged/).check();
+  await scan.getByLabel(/Type 192.168.56.0\/24/).fill("192.168.56.0/24");
+  await expect(scan.getByText("Interface exists")).toBeVisible();
+  await expect(scan.getByRole("button", { name: "Start scan" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await view(page, "Log").click();
+  await expect(page.getByRole("cell", { name: "refused" })).toBeVisible();
+});
+
+test("the phone layout starts with the table and keeps every view reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/#token=${token()}`);
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  await expect(view(page, "Learn")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

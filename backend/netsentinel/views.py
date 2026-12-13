@@ -111,6 +111,31 @@ def exposure(detail: dict) -> dict:
     }
 
 
+SCRIPT_RULES = ("ftp-anonymous:", "version-disclosure:", "smb-signing:")
+SCRIPT_PROFILES = {"standard", "full"}
+
+
+def rechecked(finding: dict, detail: dict) -> bool:
+    host = next((h for h in detail["hosts"] if h["asset_id"] == finding["asset_id"]), None)
+    if not host or not host["enumerated"]:
+        return False
+    number, protocol = finding["port"], finding["protocol"]
+    if number is not None and not port_in_spec(number, host["scanned_ports"].get(protocol, "")):
+        return False
+    if finding["key"].startswith(SCRIPT_RULES) and detail["scan"]["profile"] not in SCRIPT_PROFILES:
+        return False
+    if finding["kind"] != "cve":
+        return True
+    coverage = detail["coverage"]
+    if not coverage.get("enabled"):
+        return False
+    if f"{protocol}/{number}" not in host["open_ports"]:
+        return True
+    where = f"{host['ip']} {protocol}/{number}"
+    unanswered = coverage.get("failed", []) + coverage.get("unmatched", [])
+    return any(q["where"] == where for q in coverage.get("queried", [])) and not any(u["where"] == where for u in unanswered)
+
+
 def comparison(session: Session, before: Scan, after: Scan) -> dict:
     old, new = scan_detail(session, before), scan_detail(session, after)
     old_hosts = {h["asset_id"]: h for h in old["hosts"]}
@@ -120,16 +145,8 @@ def comparison(session: Session, before: Scan, after: Scan) -> dict:
     new_findings = {identity(f): f for f in new["findings"]}
     resolved, unverified = [], []
     for key, finding in old_findings.items():
-        if key in new_findings:
-            continue
-        host = new_hosts.get(finding["asset_id"])
-        checked = bool(host and host["enumerated"])
-        if checked and finding["port"] is not None:
-            spec = host["scanned_ports"].get(finding["protocol"], "")
-            checked = port_in_spec(finding["port"], spec)
-        if checked and finding["kind"] == "cve":
-            checked = new["coverage"].get("enabled", False) and not new["coverage"].get("failed")
-        (resolved if checked else unverified).append(finding)
+        if key not in new_findings:
+            (resolved if rechecked(finding, new) else unverified).append(finding)
     ports = lambda hosts: {(a, p) for a, h in hosts.items() for p in h["open_ports"]}
     addresses = {a: h["ip"] for a, h in {**old_hosts, **new_hosts}.items()}
     return {

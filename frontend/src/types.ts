@@ -1,0 +1,188 @@
+export type Space = "live" | "demo";
+export type Level = "critical" | "high" | "medium" | "low" | "unassessed" | "none" | "unknown";
+export type Grade = "confirmed" | "version_match" | "possible";
+
+export interface Scope {
+  id: number;
+  name: string;
+  cidr: string;
+  interface: string;
+  authorization_note: string;
+  created_at: string;
+}
+
+export interface Scan {
+  id: number;
+  scope_id: number;
+  profile: string;
+  status: "queued" | "running" | "completed" | "failed" | "cancelled";
+  phase: string;
+  progress: number;
+  targets: number;
+  privileged: boolean;
+  error: string | null;
+  warnings: string[];
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  duration_seconds: number | null;
+  host_count: number;
+  finding_count: number;
+  change_count: number;
+}
+
+export interface Port {
+  protocol: string;
+  port: number;
+  state: string;
+  reason: string;
+  service: string | null;
+  product: string | null;
+  version: string | null;
+  extra_info: string | null;
+  confidence: number | null;
+  cpes: string[];
+  scripts: { id: string; output: string }[];
+}
+
+export interface Probe {
+  responded: boolean;
+  ttl?: number;
+  rtt_ms?: number;
+  port?: number;
+  reply?: string;
+  state?: string;
+  mac?: string;
+}
+
+export interface Host {
+  asset_id: number;
+  ip: string;
+  mac: string | null;
+  vendor: string | null;
+  hostname: string | null;
+  label: string | null;
+  importance: number;
+  methods: Record<string, Probe>;
+  enumerated: boolean;
+  scanned_ports: Record<string, unknown>;
+  os_matches: { name: string; accuracy: number }[];
+  role: { role: string; certainty: "observed" | "inferred" | "unknown"; basis: string };
+  open_ports: string[];
+  services: string[];
+  ports: Port[];
+  risk: { level: Level; score: number | null; findings: number; unassessed: number };
+  first_seen: string;
+  last_seen: string;
+}
+
+export interface Finding {
+  id: number;
+  asset_id: number;
+  ip: string;
+  key: string;
+  kind: "cve" | "exposure";
+  grade: Grade;
+  title: string;
+  port: number | null;
+  protocol: string | null;
+  cve_id: string | null;
+  description: string;
+  why: string;
+  remediation: string;
+  cvss: number | null;
+  cvss_source: string | null;
+  cvss_vector: string | null;
+  severity: Level;
+  kev: boolean;
+  score: number | null;
+  score_parts: { factor: string; effect: string }[];
+  references: string[];
+  cia: string[];
+  evidence: { source: string; detail: string }[];
+}
+
+export interface Coverage {
+  enabled: boolean;
+  queried: { where: string; cpe: string; fetched_at: string; stale: boolean }[];
+  unmatched: { where: string; software: string; reason: string }[];
+  failed: { where: string; software: string; reason: string }[];
+}
+
+export interface ScanDetail {
+  scan: Scan;
+  scope: Scope;
+  sensor: { ip?: string; mac?: string; interface?: string; gateway?: string | null; scenario?: { title: string; lesson: string } };
+  coverage: Coverage;
+  commands: { tool: string; argv: string[] }[];
+  hosts: Host[];
+  findings: Finding[];
+}
+
+export interface ChangeEvent {
+  id: number;
+  scan_id: number;
+  previous_scan_id: number | null;
+  asset_id: number | null;
+  ip: string | null;
+  kind: string;
+  level: "alert" | "notice" | "info";
+  title: string;
+  detail: Record<string, string | number | null>;
+  acknowledged: boolean;
+  created_at: string;
+}
+
+export interface Exposure {
+  hosts: number;
+  enumerated: number;
+  open_ports: number;
+  findings: number;
+  severities: Record<string, number>;
+}
+
+export interface Comparison {
+  before: Scan & { exposure: Exposure };
+  after: Scan & { exposure: Exposure };
+  resolved: Finding[];
+  unverified: Finding[];
+  introduced: Finding[];
+  persisting: Finding[];
+  ports_opened: { ip: string; port: string }[];
+  ports_closed: { ip: string; port: string }[];
+  hosts_added: string[];
+  hosts_not_observed: string[];
+}
+
+export interface Status {
+  nmap: boolean;
+  helper: { available: boolean; reason: string };
+  nvd_api_key: boolean;
+  min_prefix: number;
+  interfaces: { name: string; present: boolean; up: boolean; addresses: string[] }[];
+  profiles: { key: string; name: string; summary: string; privileged: boolean }[];
+  active_scan: number | null;
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  action: string;
+  target: string;
+  outcome: string;
+  detail: Record<string, unknown>;
+}
+
+export interface Observation {
+  scan_id: number;
+  at: string;
+  ip: string;
+  enumerated: boolean;
+  methods: string[];
+  open_ports: string[];
+}
+
+export interface Preflight {
+  ready: boolean;
+  checks: { name: string; passed: boolean; detail: string }[];
+}

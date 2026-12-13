@@ -112,3 +112,21 @@ def test_scan_to_report_workflow(api, tmp_path):
             assert phrase in text
     log = api.get("/api/live/audit.md").text
     assert "| Time (UTC) | Action | Target | Result |" in log and "report.export" in log
+
+
+def test_hiding_a_version_is_not_reported_as_a_fix(api):
+    comparison = api.get("/api/demo/compare?before=1&after=3").json()
+    apache = lambda items: [f for f in items if f["title"].endswith("Apache httpd 2.2.8")]
+    assert apache(comparison["unverified"]) and not apache(comparison["resolved"])
+    resolved = {f["title"] for f in comparison["resolved"]}
+    assert "Telnet sends logins in clear text" in resolved and "CVE-2011-2523 in vsftpd 2.3.4" in resolved
+    assert "Web server announces its software version" in resolved
+
+
+def test_script_findings_are_not_resolved_by_a_profile_without_scripts(api):
+    before = api.get("/api/demo/scans/1").json()
+    after = {**before, "scan": {**before["scan"], "profile": "quick"}}
+    from netsentinel.views import rechecked
+
+    anonymous = next(f for f in before["findings"] if f["key"].startswith("ftp-anonymous:"))
+    assert rechecked(anonymous, before) and not rechecked(anonymous, after)

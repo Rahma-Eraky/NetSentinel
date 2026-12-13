@@ -1,0 +1,42 @@
+export function when(value: string | null | undefined): string {
+  if (!value) return "not recorded";
+  return new Date(value).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+export function seconds(value: number | null): string {
+  if (value === null) return "";
+  return value < 90 ? `${Math.round(value)} s` : `${Math.floor(value / 60)} min ${Math.round(value % 60)} s`;
+}
+
+export function plural(count: number, word: string, many = `${word}s`): string {
+  return `${count} ${count === 1 ? word : many}`;
+}
+
+export const LEVEL_ORDER = ["critical", "high", "medium", "low", "unassessed", "none", "unknown"] as const;
+
+export const LEVEL_LABEL: Record<string, string> = {
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  unassessed: "Unassessed",
+  none: "No findings",
+  unknown: "Not enumerated",
+};
+
+export const LEVEL_LETTER: Record<string, string> = { critical: "C", high: "H", medium: "M", low: "L", unassessed: "?", none: "", unknown: "" };
+
+export const GRADE_LABEL: Record<string, string> = { confirmed: "Confirmed", version_match: "Version match", possible: "Possible" };
+
+export const GRADE_MEANING: Record<string, string> = {
+  confirmed: "A non-intrusive check observed the condition itself.",
+  version_match: "The exact version is listed as affected. Not verified on the host.",
+  possible: "Weakened by a distribution package, a platform condition or a missing version range.",
+};
+
+export function priorityBand(score: number | null): "critical" | "high" | "medium" | "low" | "unassessed" {
+  if (score === null) return "unassessed";
+  if (score >= 9) return "critical";
+  if (score >= 7) return "high";
+  return score >= 4 ? "medium" : "low";
+}
