@@ -1,0 +1,114 @@
+import json
+import shutil
+import subprocess
+
+import pytest
+from fastapi.testclient import TestClient
+
+from netsentinel.main import create_app
+from tests.conftest import FakeNetwork, responding
+
+HOSTS = {"192.168.56.20": responding("08:00:27:00:00:20", "icmp", "tcp")}
+SCOPE = {"name": "Lab", "cidr": "192.168.56.0/24", "interface": "vboxnet0", "authorization_note": "Course lab, my own machines."}
+
+
+@pytest.fixture
+def api(settings, make_engine):
+    def _engine(database):
+        engine = make_engine(HOSTS)
+        engine.database = database
+        return engine
+
+    app = create_app(settings, engine_factory=lambda database, _: _engine(database))
+    client = TestClient(app, base_url=f"http://127.0.0.1:{settings.port}", headers={"X-NetSentinel-Token": settings.token})
+    client.app_state = app.state
+    return client
+
+
+def scan_body(scope_id, **changes):
+    return {"scope_id": scope_id, "profile": "standard", "confirm_cidr": "192.168.56.0/24", "authorized": True,
+            "isolation_confirmed": True, "lookup_cves": True, **changes}
+
+
+def create_scope(api):
+    return api.post("/api/live/scopes", json=SCOPE).json()
+
+
+def finish(api, body):
+    response = api.post("/api/live/scans", json=body)
+    assert response.status_code == 202, response.text
+    api.app_state.jobs.wait()
+    return response.json()["id"]
+
+
+def test_token_host_and_origin_are_enforced(api):
+    assert api.get("/api/status").status_code == 200
+    assert api.get("/api/status", headers={"X-NetSentinel-Token": "wrong"}).status_code == 401
+    assert api.get("/api/status", headers={"host": "evil.example"}).status_code == 400
+    assert api.post("/api/live/scopes", json=SCOPE, headers={"origin": "http://evil.example"}).status_code == 403
+    assert "default-src 'self'" in api.get("/api/status").headers["content-security-policy"]
+
+
+@pytest.mark.parametrize("change", [{"cidr": "8.8.8.0/24"}, {"cidr": "192.168.1.0/24", "interface": "wlp2s0"}, {"authorization_note": "no"}, {"extra": 1}])
+def test_bad_scopes_are_refused(api, change):
+    assert api.post("/api/live/scopes", json={**SCOPE, **change}).status_code == 422
+    assert api.get("/api/live/scopes").json() == []
+
+
+@pytest.mark.parametrize(
+    "change,status",
+    [({"authorized": False}, 422), ({"isolation_confirmed": False}, 422), ({"confirm_cidr": "192.168.57.0/24"}, 422),
+     ({"targets": ["8.8.8.8"]}, 422), ({"targets": ["192.168.56.20;id"]}, 422), ({"profile": "standard --script=evil"}, 422),
+     ({"nmap_args": "-iL /etc/passwd"}, 422), ({"profile": "os"}, 409)],
+)
+def test_scan_requests_are_refused_and_audited(api, change, status):
+    scope = create_scope(api)
+    assert api.post("/api/live/scans", json=scan_body(scope["id"], **change)).status_code == status
+    assert api.get("/api/live/scans").json() == []
+
+
+def test_failed_preflight_blocks_the_request(api):
+    scope = create_scope(api)
+    api.app_state.engine.network = FakeNetwork(up=False)
+    response = api.post("/api/live/scans", json=scan_body(scope["id"]))
+    assert response.status_code == 409 and "Pre-scan checks failed" in response.json()["detail"]
+    assert any(e["outcome"] == "refused" for e in api.get("/api/live/audit").json())
+
+
+def test_demo_workspace_is_separate_and_cannot_scan(api):
+    assert api.get("/api/live/scopes").json() == []
+    demo_scope = api.get("/api/demo/scopes").json()[0]
+    assert demo_scope["cidr"] == "10.77.0.0/24"
+    assert api.post("/api/demo/scans", json=scan_body(demo_scope["id"])).status_code == 400
+    assert api.post("/api/demo/scopes", json=SCOPE).status_code == 400
+    assert len(api.get("/api/demo/scans").json()) == 3
+
+
+def test_scan_to_report_workflow(api, tmp_path):
+    scope = create_scope(api)
+    first = finish(api, scan_body(scope["id"]))
+    second = finish(api, scan_body(scope["id"]))
+    detail = api.get(f"/api/live/scans/{second}").json()
+    assert detail["scan"]["status"] == "completed", detail["scan"]["error"]
+    asset = detail["hosts"][0]["asset_id"]
+    before = max(f["score"] for f in detail["findings"])
+    assert api.patch(f"/api/live/assets/{asset}", json={"importance": 3, "label": "File server"}).status_code == 200
+    assert max(f["score"] for f in api.get(f"/api/live/scans/{second}").json()["findings"]) > before
+    assert api.get(f"/api/live/assets/{asset}/history").json()[0]["scan_id"] == second
+    assert api.get(f"/api/live/compare?before={first}&after={second}").json()["resolved"] == []
+    assert api.get(f"/api/live/compare?before={second}&after={first}").status_code == 422
+    report = api.get(f"/api/live/scans/{second}/report.json?compare_to={first}").json()
+    for key in ("scope", "methodology", "assets", "findings", "limitations", "generated_at", "comparison"):
+        assert report[key]
+    assert report["data_kind"] == "live assessment"
+    assert api.app_state.settings.token not in json.dumps(report)
+    pdf = api.get(f"/api/live/scans/{second}/report.pdf?compare_to={first}")
+    assert pdf.content.startswith(b"%PDF") and pdf.headers["content-type"] == "application/pdf"
+    if shutil.which("pdftotext"):
+        path = tmp_path / "report.pdf"
+        path.write_bytes(pdf.content)
+        text = subprocess.run(["pdftotext", "-layout", str(path), "-"], capture_output=True, text=True).stdout
+        for phrase in ("Scope and authorisation", "Methodology", "CVE-2011-2523", "Remediation", "limitations", "Before and after"):
+            assert phrase in text
+    log = api.get("/api/live/audit.md").text
+    assert "| Time (UTC) | Action | Target | Result |" in log and "report.export" in log
