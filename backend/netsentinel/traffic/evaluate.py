@@ -39,12 +39,24 @@ def metrics(predicted: list[bool], labels: list[str]) -> dict:
     }
 
 
-def evaluate(baseline: list[dict], labelled: list[tuple[dict, str]], seeds: range = range(10)) -> dict:
+def episodes(predicted: list[bool], windows: list[dict], phases: list[dict]) -> dict:
+    found: dict = {}
+    for phase in phases:
+        flags = [p for p, w in zip(predicted, windows) if phase["start"] <= w["start"] + WINDOW_SECONDS / 2 < phase["end"]]
+        if not flags:
+            continue
+        entry = found.setdefault(phase["label"], {"episodes": 0, "with_alarm": 0})
+        entry["episodes"] += 1
+        entry["with_alarm"] += any(flags)
+    return found
+
+
+def evaluate(baseline: list[dict], phases: list[dict], labelled: list[tuple[dict, str]], seeds: range = range(10)) -> dict:
     windows, labels = [w for w, _ in labelled], [label for _, label in labelled]
     runs = []
     for seed in seeds:
-        flags = Profile(baseline, seed).flags(windows)
-        runs.append({name: metrics([bool(v) for v in flags[name]], labels) for name in DETECTORS})
+        flags = {name: [bool(v) for v in values] for name, values in Profile(baseline, seed).flags(windows).items()}
+        runs.append({name: {**metrics(flags[name], labels), "episodes": episodes(flags[name], windows, phases)} for name in DETECTORS})
     result = {"baseline_windows": len(baseline), "test_windows": len(windows), "normal_windows": labels.count("normal"), "seeds": len(runs), "detectors": {}}
     for name in DETECTORS:
         first = runs[0][name]
@@ -52,5 +64,7 @@ def evaluate(baseline: list[dict], labelled: list[tuple[dict, str]], seeds: rang
         for key in ("precision", "recall", "f1", "false_positive_rate"):
             values = [run[name][key] for run in runs]
             spread[key] = {"mean": round(statistics.mean(values), 3), "lowest": min(values), "highest": max(values)}
-        result["detectors"][name] = {**spread, "seed_0": first}
+        counts = ("true_positive", "false_positive", "false_negative", "true_negative")
+        per_seed = [{"seed": seed, **{k: run[name][k] for k in (*counts, "precision", "recall", "f1", "false_positive_rate")}} for seed, run in zip(seeds, runs)]
+        result["detectors"][name] = {**spread, "seed_0": first, "per_seed": per_seed}
     return result

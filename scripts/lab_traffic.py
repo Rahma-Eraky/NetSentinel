@@ -3,6 +3,7 @@ import argparse
 import ipaddress
 import json
 import random
+import shutil
 import socket
 import struct
 import subprocess
@@ -52,7 +53,7 @@ def ping(target: str, interface: str, count: int, interval: float = 1.0) -> None
 def normal(target: str, interface: str, duration: float) -> None:
     end = time.time() + duration
     web = ["/", "/mutillidae/", "/dvwa/", "/phpMyAdmin/", "/twiki/", "/test/"]
-    names = ["metasploitable.localdomain", "localhost", "example.localdomain"]
+    names = ["localhost", "www.localhost", "files.localhost", "metasploitable.localdomain"]
     while time.time() < end:
         action = random.choices(["web", "dns", "ssh", "ftp", "mail", "ping"], weights=[8, 5, 2, 1, 1, 2])[0]
         if action == "web":
@@ -84,13 +85,27 @@ def attack(kind: str, target: str, interface: str) -> None:
     elif kind == "connection_burst":
         for _ in range(250):
             exchange(target, 80, [b"GET / HTTP/1.0\r\n\r\n"])
+            time.sleep(0.02)
     elif kind == "dns_burst":
         for _ in range(250):
             label = "".join(random.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(48))
-            resolve(target, f"{label}.sync.localdomain")
+            resolve(target, f"{label}.sync.localhost")
             time.sleep(0.04)
     elif kind == "ping_burst":
         ping(target, interface, 120, 0.2)
+
+
+def healthy(target: str, interface: str, watched: Path) -> str | None:
+    if subprocess.run(["ping", "-n", "-c", "2", "-W", "2", "-I", interface, target], capture_output=True, check=False).returncode:
+        return "the target stopped answering"
+    available = next(int(l.split()[1]) for l in Path("/proc/meminfo").read_text().splitlines() if l.startswith("MemAvailable:"))
+    if available < 1_500_000:
+        return f"host memory is low: {available // 1024} MB available"
+    if shutil.disk_usage(watched.parent).free < 3_000_000_000:
+        return "host disk space is low"
+    if watched.is_file() and watched.stat().st_size > 200_000_000:
+        return "the capture file passed 200 MB"
+    return None
 
 
 ATTACKS = ("port_scan", "slow_scan", "connection_burst", "dns_burst", "ping_burst")
@@ -105,12 +120,16 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--output", type=Path, required=True, help="where to write the phase labels")
+    parser.add_argument("--capture", type=Path, help="capture file to watch for size")
     args = parser.parse_args()
     sensor = check_target(args.target, args.interface)
     random.seed(args.seed)
     phases = []
 
     def phase(label: str, action) -> None:
+        problem = healthy(args.target, args.interface, args.capture or args.output)
+        if problem:
+            raise SystemExit(f"Stopping: {problem}.")
         start = time.time()
         print(f"{time.strftime('%H:%M:%S')} {label}", flush=True)
         action()
