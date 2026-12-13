@@ -67,7 +67,7 @@ export function RunningBadge({ phase, progress, onCancel }: { phase: string; pro
     <div role="status" className="enter flex flex-wrap items-center gap-3 rounded-lg border border-cyan/50 bg-surface px-3 py-1 text-sm">
       <Activity size={15} aria-hidden className="text-cyan" />
       <span>{phase}</span>
-      <progress aria-label="Scan progress" max={1} value={progress} className="h-1.5 w-32 accent-cyan" />
+      <progress aria-label="Scan progress" max={1} value={progress} className="meter h-1.5 w-32" />
       <span className="ident w-10">{Math.round(progress * 100)}%</span>
       <button className="btn" onClick={onCancel}>Cancel scan</button>
     </div>
