@@ -84,9 +84,19 @@ export function OpenVasView({ space, detail }: { space: Space; detail: ScanDetai
           <section>
             <h2 className="break-all">Compared with scan {detail.scan.id}</h2>
             <p className="muted text-sm">{report.name}, imported {when(report.imported_at)}.{report.ignored > 0 && ` ${plural(report.ignored, "result")} outside the scope or without an address ignored.`}</p>
+            {!detail.hosts.some((h) => h.enumerated) && (
+              <Notice tone="warning" title="This scan did not examine any ports">
+                There is nothing of NetSentinel's to compare. Choose a Standard or Full scan in the timeline below.
+              </Notice>
+            )}
+            {report.export.total !== null && report.export.exported !== null && report.export.exported < report.export.total && (
+              <Notice tone="warning" title="This export was filtered">
+                It holds {report.export.exported} of {report.export.total} results{report.export.min_qod !== null && `, with detection quality ${report.export.min_qod}% or higher`}. A CVE missing from it may have been filtered out, not ruled out.
+              </Notice>
+            )}
             <CveList title="CVEs reported by both" note="Two independent methods point the same way." items={report.comparison.both} />
             <CveList title="only in OpenVAS" note="Its tests can see things a version banner does not show." items={report.comparison.openvas_only} />
-            <CveList title="only in NetSentinel" note="Version matches that OpenVAS did not report. Treat them with more caution." items={report.comparison.netsentinel_only} />
+            <CveList title="only in NetSentinel" note="Version matches that this report does not contain. Verify before acting." items={report.comparison.netsentinel_only} />
             <p className="muted py-2 text-sm">
               {plural(report.comparison.openvas_without_cve, "OpenVAS result")} and {plural(report.comparison.netsentinel_checks, "NetSentinel rule finding")} carry no CVE and are not compared.
             </p>

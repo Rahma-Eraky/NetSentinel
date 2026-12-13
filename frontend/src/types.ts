@@ -276,6 +276,7 @@ export interface ImportedReport {
   sha256: string;
   imported_at: string;
   ignored: number;
+  export: { total: number | null; exported: number | null; min_qod: number | null };
   results: { host: string; port: number | null; protocol: string | null; name: string; threat: string; severity: number | null; qod: number | null; cves: string[]; description: string; solution: string }[];
   comparison: {
     both: { host: string; cve: string; grade: Grade }[];

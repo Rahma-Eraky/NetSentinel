@@ -24,7 +24,7 @@ def store(db, scope_id: int, name: str, content: bytes) -> dict:
             raise HTTPException(422, reason)
 
         try:
-            results, unusable = openvas.parse(content)
+            results, unusable, export = openvas.parse(content)
         except openvas.ReportError as error:
             refuse(str(error))
         network = ipaddress.IPv4Network(scope.cidr)
@@ -33,7 +33,7 @@ def store(db, scope_id: int, name: str, content: bytes) -> dict:
             refuse(f"None of the results are for a host inside {scope.cidr}.")
         record = ImportedReport(
             scope_id=scope.id, name=name, sha256=hashlib.sha256(content).hexdigest(),
-            results=inside, ignored=unusable + len(results) - len(inside),
+            results={"items": inside, "export": export}, ignored=unusable + len(results) - len(inside),
         )
         session.add(record)
         session.commit()
@@ -65,8 +65,9 @@ def imported_reports(request: Request, space: Space, scope_id: int, scan_id: int
         return [
             {
                 "id": r.id, "name": r.name, "sha256": r.sha256, "imported_at": iso(r.created_at), "ignored": r.ignored,
-                "results": sorted(r.results, key=lambda x: (-(x["severity"] or 0), x["host"], x["port"] or 0, x["name"])),
-                "comparison": openvas.compare(r.results, findings),
+                "export": r.results["export"],
+                "results": sorted(r.results["items"], key=lambda x: (-(x["severity"] or 0), x["host"], x["port"] or 0, x["name"])),
+                "comparison": openvas.compare(r.results["items"], findings),
             }
             for r in session.scalars(query)
         ]

@@ -144,7 +144,7 @@ class ImportedReport(Base):
     scope_id: Mapped[int] = mapped_column(ForeignKey("scopes.id"), index=True)
     name: Mapped[str]
     sha256: Mapped[str]
-    results: Mapped[list] = mapped_column(JSON, default=list)
+    results: Mapped[dict] = mapped_column(JSON, default=dict)
     ignored: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 

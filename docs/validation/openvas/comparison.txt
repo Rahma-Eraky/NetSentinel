@@ -1,0 +1,10 @@
+import: {'id': 1, 'results': 73, 'ignored': 0}
+sha256 4225251b54a70d202274430a5dbc0cdd3695de7d0f47ed1fe6c99ee275970ec2
+export filter {'total': 724, 'exported': 73, 'min_qod': 70} results kept 73
+against NetSentinel scan 3
+  both: 1 {'version_match': 1}
+  openvas_only: 110 {}
+  netsentinel_only: 112 {'possible': 54, 'version_match': 58}
+  without CVE: 28 OpenVAS results; 18 NetSentinel rule findings
+  agreement by port: {21: 1}
+  netsentinel only by port: {80: 16, 2121: 16, 53: 42, 3306: 5, 5432: 30, 22: 3}

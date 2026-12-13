@@ -1,0 +1,49 @@
+OpenVAS CVEs NetSentinel did not report: 110
+  of those, present in the NVD records NetSentinel fetched for this host's software: 1
+    CVE-1999-0678 | queried as cpe:2.3:a:apache:http_server:2.2.8 | OpenVAS: /doc directory browsable 80 80
+Results OpenVAS reports with CVEs, by port and detection quality:
+  None/icmp qod 80 1 CVE  ICMP Timestamp Reply Information Disclosure
+  21/tcp qod 99 1 CVE  vsftpd Compromised Source Packages Backdoor Vulnerability - Active Check
+  21/tcp qod 95 16 CVE  FTP Brute Force Logins With Default Credentials Reporting
+  21/tcp qod 80 1 CVE  Anonymous FTP Login Reporting
+  25/tcp qod 99 8 CVE  Multiple Vendors STARTTLS Implementation Plaintext Arbitrary Command Injection V
+  25/tcp qod 98 2 CVE  SSL/TLS: Deprecated SSLv2 and SSLv3 Protocol Detection
+  25/tcp qod 70 2 CVE  SSL/TLS: Renegotiation DoS Vulnerability (CVE-2011-1473, CVE-2011-5094)
+  25/tcp qod 98 5 CVE  SSL/TLS: Deprecated TLSv1.0 and TLSv1.1 Protocol Detection
+  25/tcp qod 80 1 CVE  SSL/TLS: RSA Temporary Key Handling 'RSA_EXPORT' Downgrade Issue (FREAK)
+  25/tcp qod 80 1 CVE  SSL/TLS: 'DHE_EXPORT' MITM Security Bypass Vulnerability (LogJam)
+  25/tcp qod 80 1 CVE  SSL/TLS: SSLv3 Protocol CBC Cipher Suites Information Disclosure Vulnerability (
+  80/tcp qod 80 2 CVE  TWiki < 4.2.4 Multiple XSS / Command Execution Vulnerabilities
+  80/tcp qod 95 4 CVE  PHP < 5.3.13, 5.4.x < 5.4.3 Multiple Vulnerabilities - Active Check
+  80/tcp qod 80 1 CVE  TWiki Cross-Site Request Forgery Vulnerability (Sep 2010)
+  80/tcp qod 80 1 CVE  TWiki < 6.1.0 XSS Vulnerability
+  80/tcp qod 80 1 CVE  jQuery < 1.9.0 XSS Vulnerability
+  80/tcp qod 80 1 CVE  TWiki CSRF Vulnerability
+  80/tcp qod 99 11 CVE  HTTP Debugging Methods (TRACE/TRACK) Enabled
+  80/tcp qod 80 4 CVE  phpinfo() Output Reporting (HTTP)
+  80/tcp qod 99 1 CVE  QWikiwiki directory traversal vulnerability
+  80/tcp qod 80 1 CVE  /doc directory browsable
+  80/tcp qod 99 1 CVE  phpMyAdmin 'error.php' Cross Site Scripting Vulnerability
+  80/tcp qod 99 1 CVE  Apache HTTP Server 'httpOnly' Cookie Information Disclosure Vulnerability
+  80/tcp qod 80 1 CVE  jQuery < 1.6.3 XSS Vulnerability
+  445/tcp qod 99 1 CVE  Samba 3.0.0 <= 3.0.25rc3 MS-RPC Remote Shell Command Execution Vulnerability - A
+  512/tcp qod 80 1 CVE  The rexec service is running
+  513/tcp qod 80 1 CVE  The rlogin service is running
+  514/tcp qod 80 1 CVE  rsh Unencrypted Cleartext Login
+  1099/tcp qod 95 1 CVE  Java RMI Server Insecure Default Configuration RCE Vulnerability - Active Check
+  2121/tcp qod 95 16 CVE  FTP Brute Force Logins With Default Credentials Reporting
+  3306/tcp qod 95 14 CVE  MySQL / MariaDB Default Credentials (MySQL Protocol)
+  3632/tcp qod 99 1 CVE  DistCC RCE Vulnerability (CVE-2004-2687)
+  5432/tcp qod 70 1 CVE  SSL/TLS: OpenSSL CCS Man in the Middle Security Bypass Vulnerability
+  5432/tcp qod 98 2 CVE  SSL/TLS: Deprecated SSLv2 and SSLv3 Protocol Detection
+  5432/tcp qod 98 3 CVE  SSL/TLS: Report Weak Cipher Suites
+  5432/tcp qod 70 2 CVE  SSL/TLS: Renegotiation DoS Vulnerability (CVE-2011-1473, CVE-2011-5094)
+  5432/tcp qod 98 5 CVE  SSL/TLS: Deprecated TLSv1.0 and TLSv1.1 Protocol Detection
+  5432/tcp qod 80 1 CVE  SSL/TLS: SSLv3 Protocol CBC Cipher Suites Information Disclosure Vulnerability (
+  5900/tcp qod 70 1 CVE  VNC Brute Force Login
+  6200/tcp qod 99 1 CVE  vsftpd Compromised Source Packages Backdoor Vulnerability - Active Check
+  8180/tcp qod 98 7 CVE  Apache Tomcat Server Administration Default/Hardcoded Credentials (HTTP)
+  8180/tcp qod 98 10 CVE  Apache Tomcat Manager/Host Manager/Server Status Default/Hardcoded Credentials (
+  8180/tcp qod 95 14 CVE  HTTP Brute Force Logins With Default Credentials Reporting
+  8180/tcp qod 70 1 CVE  Apache Tomcat 'cal2.jsp' XSS Vulnerability - Active Check
+  34413/tcp qod 95 1 CVE  Java RMI Server Insecure Default Configuration RCE Vulnerability - Active Check

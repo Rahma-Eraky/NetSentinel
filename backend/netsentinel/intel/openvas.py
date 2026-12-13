@@ -64,19 +64,30 @@ def parse_result(result) -> dict | None:
     }
 
 
-def parse(content: bytes) -> tuple[list[dict], int]:
+def parse(content: bytes) -> tuple[list[dict], int, dict]:
     try:
         root = ElementTree.fromstring(content)
     except Exception as error:
         raise ReportError(f"This is not a readable XML report: {error}") from None
-    elements = list(root.iter("result"))
+    elements = root.findall(".//results/result")
     if root.tag not in ("report", "get_reports_response") or not elements:
         raise ReportError("No results found. Export the report from Greenbone or OpenVAS in XML format.")
     if len(elements) > MAX_RESULTS:
         raise ReportError(f"The report holds more than {MAX_RESULTS} results. Filter it before exporting.")
     parsed = [parse_result(e) for e in elements]
     results = [r for r in parsed if r]
-    return results, len(parsed) - len(results)
+    return results, len(parsed) - len(results), export_filter(root)
+
+
+def export_filter(root) -> dict:
+    full, filtered = text(root, ".//result_count/full"), text(root, ".//result_count/filtered")
+    term = text(root, ".//filters/term")
+    quality = re.search(r"\bmin_qod=(\d+)", term)
+    return {
+        "total": int(full) if full.isdigit() else None,
+        "exported": int(filtered) if filtered.isdigit() else None,
+        "min_qod": int(quality.group(1)) if quality else None,
+    }
 
 
 def compare(results: list[dict], findings: list[dict]) -> dict:
