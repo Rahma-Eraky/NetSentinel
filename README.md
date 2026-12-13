@@ -6,7 +6,7 @@ Built for the Network Visualization and Vulnerability Detection course. Use it o
 
 ## Current state
 
-The core platform is implemented and passes its automated tests. It has **not** been validated against a live lab: no real scan has been run and Nmap is not installed on the development machine. Traffic analysis and anomaly detection are not implemented. See `IMPLEMENTATION_CHECKLIST.md`.
+The core platform passes its automated tests and was validated on 2026-12-13 against one live target (`docs/validation/2026-12-13/`). Change detection between two real network states has not been tried in the lab. See `IMPLEMENTATION_CHECKLIST.md` and `KNOWN_LIMITATIONS.md`.
 
 ## Requirements
 

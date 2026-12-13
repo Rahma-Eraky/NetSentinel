@@ -64,3 +64,16 @@ def test_preflight_passes_on_an_isolated_connected_segment():
 )
 def test_preflight_blocks_unsafe_network_states(network):
     assert not run_preflight(network).ready
+
+
+def test_a_single_host_scope_is_usable_from_a_sensor_outside_it():
+    scope = build_scope("192.168.56.102/32", "vboxnet0", SETTINGS)
+    assert parse_targets(scope, None) == ["192.168.56.102"]
+    assert preflight(scope, FakeNetwork()).ready
+    with pytest.raises(ScopeViolation):
+        parse_targets(scope, ["192.168.56.103"])
+
+
+def test_a_scope_wider_than_the_sensor_segment_is_blocked():
+    scope = build_scope("192.168.56.0/24", "vboxnet0", SETTINGS)
+    assert not preflight(scope, FakeNetwork(address="192.168.56.1/28")).ready

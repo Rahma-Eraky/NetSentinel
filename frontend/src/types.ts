@@ -115,6 +115,7 @@ export interface ScanDetail {
   sensor: { ip?: string; mac?: string; interface?: string; gateway?: string | null; scenario?: { title: string; lesson: string } };
   coverage: Coverage;
   commands: { tool: string; argv: string[] }[];
+  outputs: { ip: string; sha256: string; size: number }[];
   hosts: Host[];
   findings: Finding[];
 }

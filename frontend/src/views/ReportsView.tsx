@@ -52,6 +52,23 @@ export function ReportsView({ space, scans, detail }: { space: Space; scans: Sca
             </ul>
           )}
         </section>
+        {detail.outputs.length > 0 && (
+          <section>
+            <h2>Raw scanner output</h2>
+            <p className="muted text-sm">The exact Nmap XML this scan was built from. The hash lets you show that a saved copy is unchanged.</p>
+            <ul className="mt-2 divide-y divide-contour/60">
+              {detail.outputs.map((o) => (
+                <li key={o.ip} className="flex flex-wrap items-center gap-3 py-2">
+                  <span className="ident">{o.ip}</span>
+                  <span className="ident muted min-w-0 flex-1 break-all text-xs">SHA-256 {o.sha256}</span>
+                  <button className="btn" onClick={() => api.download(`/${space}/scans/${scan.id}/raw/${o.ip}`, `nmap-scan-${scan.id}-${o.ip}.xml`).catch((e: Error) => setError(e.message))}>
+                    <Download size={14} />Download XML
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {scan.warnings.length > 0 && (
           <Notice tone="warning" title="Warnings from this scan">
             <ul>{scan.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>

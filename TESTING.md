@@ -10,11 +10,13 @@ cd frontend && npm run build && npm run e2e
 
 | Suite | Count | Result |
 |---|---|---|
-| Backend, pytest | 143 | pass |
+| Backend, pytest | 153 | pass |
 | Frontend, Vitest | 12 | pass |
 | Browser, Playwright in system Chrome | 11 | pass |
 
 All three suites also passed on a fresh clone, with dependencies installed from local caches.
+
+Live lab validation against one target is recorded in `docs/validation/2026-12-13/`.
 
 ## What kind of evidence each area has
 
@@ -27,22 +29,21 @@ All three suites also passed on a fresh clone, with dependencies installed from 
 | Ping parsing | Simulated, plus one manual loopback ping | |
 | ARP from neighbour table | Simulated | |
 | Nmap command, time limit, cancel | Automated | Real processes, stand-in program |
-| Nmap XML parsing | Simulated | **Hand-written XML in Nmap's format. No real Nmap output has been parsed** |
+| Nmap XML parsing | Automated and live | Hand-written XML plus Nmap 7.98 output captured from Metasploitable2 |
 | Scan engine, changes, findings | Integration, simulated network | |
 | NVD client | Automated with a mock transport, plus one real fetch | The real API was queried once to record demo data |
 | Helper | Automated, unprivileged | Never installed or run as root |
 | API, reports, persistence | Integration | PDF text checked with `pdftotext` |
 | Interface | Component tests and browser tests on demo data | Screenshots reviewed by eye |
-| **Live lab** | **None yet** | |
+| Live lab | One target, 2026-12-13 | Discovery, Standard profile, CVE lookup, reports |
 
-## Live lab validation still required
+## Live lab validation
 
-1. `scripts/check_lab.py` reports every adapter isolated.
-2. Discovery finds the same hosts as `sudo arp-scan --interface=vboxnet0 192.168.56.0/24`.
-3. A host with ICMP blocked is found by ARP only.
-4. Standard profile ports and versions match a manual `nmap -sT -sV` run against the same host. Save that XML as a fixture and add a parser test for it.
-5. Stopping a service produces exactly one `port_closed` event.
-6. Cancel during a full scan leaves no `nmap` process.
-7. If the helper is installed: SYN, OS and UDP profiles run and the helper refuses an out-of-scope address.
+Done, recorded in `docs/validation/2026-12-13/`: isolation check, discovery by ARP, ICMP and TCP, and Standard profile ports and versions against a separate Nmap run.
 
-Record date, commands and outcome here when done.
+Still required:
+
+1. A host with ICMP blocked is found by ARP only.
+2. Stopping a service produces exactly one `port_closed` event.
+3. Cancel during a full scan leaves no `nmap` process.
+4. If the helper is installed: SYN, OS and UDP profiles run and the helper refuses an out-of-scope address.

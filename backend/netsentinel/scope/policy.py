@@ -87,15 +87,14 @@ def preflight(scope: AuthorizedScope, network_info) -> Preflight:
     if not check("Interface exists", interface is not None, scope.interface):
         return Preflight(False, checks, None, None, None)
     check("Interface is up", interface.up, "link is up" if interface.up else "link is down, start a lab VM")
-    sensor = next((a for a in interface.addresses if a.ip in scope.network), None)
+    sensor = next((a for a in interface.addresses if scope.network.subnet_of(a.network)), None)
     check(
-        "Sensor has an address in scope",
+        "Sensor is on the scope's segment",
         sensor is not None,
-        str(sensor) if sensor else f"no address on {scope.interface} inside {scope.network}",
+        str(sensor) if sensor else f"no address on {scope.interface} whose subnet contains {scope.network}",
     )
-    probe = str(next(scope.network.hosts()))
-    if sensor and str(sensor.ip) == probe:
-        probe = str(list(scope.network.hosts())[1])
+    hosts = [str(h) for h in scope.network.hosts()]
+    probe = next((h for h in hosts if not sensor or h != str(sensor.ip)), hosts[0])
     route = network_info.route(probe) if interface.up else {}
     direct = route.get("dev") == scope.interface and "gateway" not in route
     check(

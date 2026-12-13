@@ -116,6 +116,16 @@ class Finding(Base):
     evidence: Mapped[list] = mapped_column(JSON, default=list)
 
 
+class ScannerOutput(Base):
+    __tablename__ = "scanner_outputs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scan_id: Mapped[int] = mapped_column(ForeignKey("scans.id"), index=True)
+    ip: Mapped[str]
+    sha256: Mapped[str]
+    size: Mapped[int]
+    content: Mapped[bytes]
+
+
 class Event(Base):
     __tablename__ = "events"
     id: Mapped[int] = mapped_column(primary_key=True)

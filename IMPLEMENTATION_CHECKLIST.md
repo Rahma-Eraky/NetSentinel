@@ -4,10 +4,10 @@
 
 | Phase | Item | Built | Tested | Lab |
 |---|---|---|---|---|
-| 1 | Scope registry, preflight, audit, token and host checks | yes | yes | no |
+| 1 | Scope registry, preflight, audit, token and host checks | yes | yes | yes, 2026-12-13 |
 | 1 | Design system and workspace | yes | yes | n/a |
-| 2 | ICMP, TCP, ARP discovery and comparison | yes | simulated | **no** |
-| 2 | Nmap profiles, runner, parser, progress, cancel | yes | simulated | **no** |
+| 2 | ICMP, TCP, ARP discovery and comparison | yes | simulated | yes, one target |
+| 2 | Nmap profiles, runner, parser, progress, cancel | yes | yes, real Nmap XML | Discovery and Standard; cancel and other profiles not |
 | 2 | Privileged helper and installer | yes | unprivileged only | **no** |
 | 3 | Chart, inspector, table, search, filters, keyboard | yes | yes, demo data | no |
 | 4 | Snapshots, comparison, alerts, timeline | yes | yes | **no** |
@@ -19,8 +19,9 @@
 | 8 | Anomaly detection study | no | | |
 | 9 | Documentation | yes | | |
 | 9 | Clean setup on a fresh clone, same machine | yes | yes, cached packages | n/a |
-| 9 | Live lab validation and rehearsal | no | | |
+| 9 | Live lab validation | yes | | one target, see `docs/validation/` |
+| 9 | Demo rehearsal | no | | |
 
-Phase status: 1, 3 and 6 meet their criteria. Phase 2 does **not**: its criterion needs a live scan matched against manual Nmap. Phase 4 needs its lab check. Phase 5 meets its automated criterion.
+Phase status: 1, 2, 3 and 6 meet their criteria; Phase 2 was checked against one live target on 2026-12-13. Phase 4 still needs two real network states compared in the lab. Phase 5 meets its automated criterion.
 
 Not yet done from the advanced list: OpenVAS XML import, bounded live capture.

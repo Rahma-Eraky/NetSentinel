@@ -123,3 +123,14 @@ def test_rate_limiter_waits_for_the_window():
     for _ in range(6):
         limiter.wait()
     assert slept == [30.0]
+
+
+def test_distribution_revisions_do_not_hide_the_upstream_version():
+    assert split_version("5.0.51a-3ubuntu5") == ("5.0.51a", None)
+    product = products_from(["cpe:/a:mysql:mysql:5.0.51a-3ubuntu5"], "5.0.51a-3ubuntu5")[0]
+    assert product.version == "5.0.51a" and product.reported_range is None
+
+
+def test_a_version_range_is_remembered_as_imprecise():
+    product = products_from(["cpe:/a:postgresql:postgresql:8.3"], "8.3.0 - 8.3.7")[0]
+    assert product.version == "8.3" and product.reported_range == "8.3.0 - 8.3.7"

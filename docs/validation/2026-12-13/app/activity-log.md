@@ -1,0 +1,13 @@
+| Time (UTC) | Action | Target | Result |
+|---|---|---|---|
+| 2026-12-13T12:57:41Z | scope.create | 192.168.56.102/32 | accepted |
+| 2026-12-13T12:57:41Z | scan.request | 192.168.56.102/32 | accepted |
+| 2026-12-13T12:57:50Z | scan.finish | scan 1 | completed |
+| 2026-12-13T12:57:51Z | scan.request | 192.168.56.102/32 | accepted |
+| 2026-12-13T12:59:00Z | scan.finish | scan 2 | completed |
+| 2026-12-13T12:59:01Z | report.export | scan 2 | accepted |
+| 2026-12-13T12:59:01Z | report.export | scan 2 | accepted |
+| 2026-12-13T13:01:27Z | scan.request | 192.168.56.102/32 | accepted |
+| 2026-12-13T13:02:25Z | scan.finish | scan 3 | completed |
+| 2026-12-13T13:02:27Z | report.export | scan 3 | accepted |
+| 2026-12-13T13:02:27Z | report.export | scan 3 | accepted |

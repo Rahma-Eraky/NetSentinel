@@ -67,7 +67,7 @@ export function buildChart(detail: ScanDetail, arrangement: Arrangement, visible
   const positions = arrangement === "address" ? clockwise(octets).map((angle) => onBearing(angle, radius)) : byRole(hosts);
 
   if (arrangement === "address") {
-    elements.push({ group: "nodes", data: { id: "segment", label: `${detail.scope.cidr} segment, inferred. Clockwise by address`, size: String(radius * 2) }, classes: "segment", position: { x: 0, y: 0 } });
+    elements.push({ group: "nodes", data: { id: "segment", label: detail.scope.cidr.endsWith("/32") ? `Scope ${detail.scope.cidr}. Segment membership inferred` : `${detail.scope.cidr} segment, inferred. Clockwise by address`, size: String(radius * 2) }, classes: "segment", position: { x: 0, y: 0 } });
   }
   const sensorOctet = detail.sensor.ip ? `.${lastOctet(detail.sensor.ip)}` : "";
   elements.push({ group: "nodes", data: { id: "sensor", label: `this sensor ${sensorOctet}` }, classes: "sensor", position: { x: 0, y: 0 } });

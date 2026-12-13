@@ -58,6 +58,7 @@ def build(session: Session, scan: Scan, space: str, compare_to: Scan | None = No
         "changes": [views.event_view(session, e) for e in events],
         "coverage": detail["coverage"],
         "commands": detail["commands"],
+        "scanner_output": detail["outputs"],
         "limitations": LIMITATIONS,
     }
     if compare_to:

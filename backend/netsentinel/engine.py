@@ -1,4 +1,6 @@
+import hashlib
 import json
+import zlib
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
@@ -10,7 +12,7 @@ from .config import Settings
 from .db import Database, utcnow
 from .intel.cpe import distribution_packaged, products_from
 from .intel.nvd import IntelUnavailable
-from .models import Asset, Event, Finding, HostObservation, PortObservation, Scan, Scope
+from .models import Asset, Event, Finding, HostObservation, PortObservation, ScannerOutput, Scan, Scope
 from .netinfo import SystemNetwork
 from .scanning import vendor
 from .scanning.helper_client import HelperClient
@@ -117,6 +119,8 @@ def check_findings(scan: Scan, observation: HostObservation) -> list[Finding]:
 
 def cve_findings(scan: Scan, observation: HostObservation, intel, coverage: dict, cancelled) -> list[Finding]:
     findings, seen = [], set()
+    banners = " ".join(filter(None, (f"{p.version or ''} {p.extra_info or ''}" for p in observation.ports))).lower()
+    distribution_hint = next((name for name in ("Ubuntu", "Debian") if name.lower() in banners), None)
     for port in observation.ports:
         if port.state != "open" or not (port.product or port.cpes):
             continue
@@ -152,6 +156,8 @@ def cve_findings(scan: Scan, observation: HostObservation, intel, coverage: dict
                     reasons.append("This is a distribution package, which may carry a backported fix under the same version number.")
                 if applies.condition:
                     reasons.append(f"NVD says it applies only in combination with: {applies.condition}.")
+                if product.reported_range:
+                    reasons.append(f"Nmap could only narrow the version to {product.reported_range}; {product.version} was used for the lookup.")
                 if not applies.exact:
                     reasons.append("NVD lists the product without a version range.")
                 grade = "possible" if reasons else "version_match"
@@ -162,6 +168,8 @@ def cve_findings(scan: Scan, observation: HostObservation, intel, coverage: dict
                 evidence = checks.port_evidence(port) + [
                     {"source": "NVD match", "detail": f"{product.match_string()} fetched {answer['fetched_at']}" + (" (cached copy, NVD unreachable)" if answer["stale"] else "")}
                 ]
+                if not packaged and distribution_hint:
+                    evidence.append({"source": "Check before acting", "detail": f"Another service on this host identifies {distribution_hint}. This package may carry distribution backports."})
                 evidence += [{"source": "Why this grade", "detail": r} for r in reasons] or [
                     {"source": "Why this grade", "detail": "Product and version fall inside an affected range. The weakness itself was not tested."}
                 ]
@@ -346,6 +354,10 @@ class Engine:
                     output, argv = self.helper.scan(profile.privileged_mode, observation.ip, cancelled)
                 else:
                     output, argv = self.nmap.scan(profile, observation.ip, scope.interface, cancelled)
+                session.add(
+                    ScannerOutput(scan_id=scan.id, ip=observation.ip, sha256=hashlib.sha256(output).hexdigest(), size=len(output), content=zlib.compress(output, 9))
+                )
+                session.commit()
                 parsed = parse_nmap_xml(output)
             except (ScannerError, ParseError) as error:
                 scan.warnings = [*scan.warnings, f"{observation.ip}: {error}"]

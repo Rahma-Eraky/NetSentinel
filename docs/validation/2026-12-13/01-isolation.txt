@@ -1,0 +1,50 @@
+# Recorded 2026-12-13T14:57:29+02:00
+
+## Running VMs
+"Metasploitable2" {5117e5df-f39e-4eb4-b3f3-2f2494a88d8b}
+
+## Metasploitable2 adapters
+VMState="running"
+hostonlyadapter1="vboxnet0"
+macaddress1="080027E265A0"
+cableconnected1="on"
+nic1="hostonly"
+
+## Kali
+VMState="poweroff"
+
+## check_lab.py Metasploitable2
+Metasploitable2 (running)
+  adapter 1: hostonly   isolated
+
+Result: all adapters are host-only or internal.
+This script only reads settings. It changes nothing.
+exit 0
+
+## Host-only interface
+vboxnet0         UP             192.168.56.1/24 fe80::800:27ff:fe00:0/64 
+192.168.56.0/24 proto kernel scope link src 192.168.56.1 
+
+## Host default routes
+default via <home router, redacted> dev wlp2s0
+
+## Host IPv4 forwarding
+1
+
+## VirtualBox DHCP options
+<?xml version="1.0"?>
+<DHCPServer networkName="HostInterfaceNetworking-vboxnet0" trunkName="vboxnet0" trunkType="netflt" IPAddress="192.168.56.100" lowerIP="192.168.56.101" upperIP="192.168.56.254" leasesFilename="~/.config/VirtualBox/HostInterfaceNetworking-vboxnet0-Dhcpd.leases" networkMask="255.255.255.0">
+  <Options>
+    <Option name="1" encoding="0" value="255.255.255.0"/>
+  </Options>
+</DHCPServer>
+
+## Lease for the target
+  <Lease mac="08:00:27:e2:65:a0" network="0.0.0.0" state="acked">
+    <Address value="192.168.56.102"/>
+    <Time issued="1797166615" expiration="600"/>
+  </Lease>
+
+## Route to the target
+192.168.56.102 dev vboxnet0 src 192.168.56.1 uid 1000 
+    cache 

@@ -108,4 +108,6 @@ class RecordedIntel:
         self.fetched_at = fetched_at
 
     def lookup(self, match_string: str) -> dict:
-        return {"records": self.recorded.get(match_string, []), "fetched_at": self.fetched_at, "stale": False}
+        if match_string not in self.recorded:
+            raise IntelUnavailable("Not part of the recorded demonstration data.")
+        return {"records": self.recorded[match_string], "fetched_at": self.fetched_at, "stale": False}

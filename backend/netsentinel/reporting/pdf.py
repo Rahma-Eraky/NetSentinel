@@ -5,7 +5,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import CondPageBreak, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 INK = colors.HexColor("#1B1F22")
 RULE = colors.HexColor("#9AA4A8")
@@ -84,7 +84,7 @@ def render(report: dict) -> bytes:
         )
     )
     severities = ", ".join(f"{v} {k}" for k, v in exposure["severities"].items() if v) or "none"
-    story += [paragraph("Summary", HEADING), paragraph(f"{exposure['hosts']} devices observed, {exposure['enumerated']} enumerated, {exposure['open_ports']} open ports, {exposure['findings']} findings ({severities}).")]
+    story += [paragraph("Summary", HEADING), paragraph(f"Devices observed: {exposure['hosts']}. Enumerated: {exposure['enumerated']}. Open ports: {exposure['open_ports']}. Findings: {exposure['findings']} ({severities}).")]
     story += [paragraph("Methodology", HEADING)] + [paragraph(step) for step in report["methodology"]]
     story += [paragraph("Evidence grades", HEADING), table(["Grade", "Meaning"], [[k.replace("_", " "), v] for k, v in report["evidence_grades"].items()], [32, 146])]
     story.append(paragraph("Discovered assets", HEADING))
@@ -105,7 +105,7 @@ def render(report: dict) -> bytes:
         )
     )
     findings = report["findings"]
-    story.append(paragraph("Findings in priority order", HEADING))
+    story += [CondPageBreak(75 * mm), paragraph("Findings in priority order", HEADING)]
     if not findings:
         story.append(paragraph("No findings were produced for the ports and checks covered. This is not proof that the hosts are free of weaknesses."))
     story += [finding_block(f) for f in findings[:MAX_DETAILED_FINDINGS]]
@@ -131,6 +131,9 @@ def render(report: dict) -> bytes:
             titles = [f"{f['ip']}: {f['title']}" for f in comparison[key]]
             story.append(paragraph(f"{label}: {len(titles)}", SUB))
             story += [paragraph(t, SMALL) for t in titles[:60]]
+    if report["scanner_output"]:
+        story.append(paragraph("Raw scanner output", HEADING))
+        story += [paragraph(f"{o['ip']}  {o['size']} bytes  SHA-256 {o['sha256']}", MONO) for o in report["scanner_output"]]
     unmatched = report["coverage"].get("unmatched", []) + report["coverage"].get("failed", [])
     story.append(paragraph("Coverage gaps and limitations", HEADING))
     story += [paragraph(f"{u['where']} {u['software']}: {u['reason']}", SMALL) for u in unmatched]

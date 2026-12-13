@@ -1,0 +1,4 @@
+# Nmap 7.98 scan initiated Sun Dec 13 14:59:08 2026 as: nmap -sn -n -e vboxnet0 -oN docs/validation/2026-12-13/nmap-discovery.txt 192.168.56.102
+Nmap scan report for 192.168.56.102
+Host is up (0.00024s latency).
+# Nmap done at Sun Dec 13 14:59:08 2026 -- 1 IP address (1 host up) scanned in 0.00 seconds

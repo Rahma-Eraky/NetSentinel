@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from .analysis import risk, topology
 from .db import iso
-from .models import Asset, Event, Finding, HostObservation, Scan, Scope
+from .models import Asset, Event, Finding, HostObservation, ScannerOutput, Scan, Scope
 from .scanning.parser import port_in_spec
 
 
@@ -85,6 +85,10 @@ def scan_detail(session: Session, scan: Scan) -> dict:
         "sensor": {k: v for k, v in scan.sensor.items() if k != "coverage"},
         "coverage": scan.sensor.get("coverage", {"queried": [], "unmatched": [], "failed": [], "enabled": False}),
         "commands": scan.commands,
+        "outputs": [
+            {"ip": o.ip, "sha256": o.sha256, "size": o.size}
+            for o in session.scalars(select(ScannerOutput).where(ScannerOutput.scan_id == scan.id).order_by(ScannerOutput.id))
+        ],
         "hosts": views,
         "findings": [finding_view(f, address.get(f.asset_id)) for f in ranked(scan.findings)],
     }

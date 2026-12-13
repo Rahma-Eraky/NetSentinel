@@ -47,7 +47,7 @@ def build_command(arguments, config, router=route_of):
         raise Refused("invalid address or configuration") from None
     if network.prefixlen < 24 or not any(network.subnet_of(block) for block in PRIVATE_BLOCKS):
         raise Refused("configured scope is not a private network of /24 or smaller")
-    if address not in network or address in (network.network_address, network.broadcast_address):
+    if address not in network or (network.prefixlen < 31 and address in (network.network_address, network.broadcast_address)):
         raise Refused("address is outside the configured scope")
     route = router(str(address))
     if route.get("dev") != interface or "gateway" in route:

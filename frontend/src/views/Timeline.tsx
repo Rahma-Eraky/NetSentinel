@@ -23,7 +23,7 @@ export function Timeline({ scans, selected, onSelect, onCompare }: Props) {
               </span>
               <span className={`block pr-3 text-sm ${scan.id === selected ? "font-semibold text-teal" : ""}`}>Scan {scan.id}, {scan.profile}</span>
               <span className="block pr-3 text-xs muted">{when(scan.finished_at)}</span>
-              <span className="block pr-3 text-xs muted">{scan.host_count} devices, {scan.change_count ? `${scan.change_count} changes` : "no changes"}</span>
+              <span className="block pr-3 text-xs muted">{scan.host_count} {scan.host_count === 1 ? "device" : "devices"}, {scan.change_count ? `${scan.change_count} changes` : "no changes"}</span>
             </button>
           </li>
         ))}

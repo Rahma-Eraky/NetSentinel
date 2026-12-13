@@ -2,7 +2,10 @@
 
 ## Validation
 
-- No live scan has been performed. Parsing is tested against hand-written XML only.
+- Live validation covers one target (Metasploitable2) from one sensor, without privileges. See `docs/validation/2026-12-13/`. OS fingerprinting, UDP, the privileged helper, multi-host discovery and change detection between two real network states have not been run live.
+- The Standard profile covers Nmap's 1000 most common TCP ports. On this target it missed tcp/3632, 6697 and 8787 and three high RPC ports, which an independent all-port scan found. Use the Full profile for complete TCP coverage.
+- A version match comes from the service banner. Distribution backports are not visible, so CVE findings on the Ubuntu packages of this target need checking before anyone acts on them.
+- UnrealIRCd and Samba gave no usable version, so no CVE lookup was possible for them, although both are known weak on this image.
 - The privileged helper has never run with privileges.
 
 ## Discovery

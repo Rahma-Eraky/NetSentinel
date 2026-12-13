@@ -1,3 +1,4 @@
+import zlib
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -9,7 +10,7 @@ from .. import audit, views
 from ..analysis import checks, risk
 from ..db import iso
 from ..jobs import JobBusy
-from ..models import Asset, AuditEntry, Event, Finding, HostObservation, Scan, Scope
+from ..models import Asset, AuditEntry, Event, Finding, HostObservation, ScannerOutput, Scan, Scope
 from ..reporting import model, pdf
 from ..scanning.profiles import PROFILES
 from ..scope.policy import ScopeViolation, build_scope, parse_targets, preflight
@@ -249,6 +250,17 @@ def report(request: Request, space: Space, scan_id: int, kind: Literal["json", "
     if kind == "json":
         return JSONResponse(content, headers=headers)
     return Response(pdf.render(content), media_type="application/pdf", headers=headers)
+
+
+@router.get("/{space}/scans/{scan_id}/raw/{address}")
+def raw_output(request: Request, space: Space, scan_id: int, address: str):
+    with database(request, space).session() as session:
+        found = session.scalars(select(ScannerOutput).where(ScannerOutput.scan_id == scan_id, ScannerOutput.ip == address)).first()
+        if found is None:
+            raise HTTPException(404, "No scanner output is stored for that device in this scan.")
+        audit.record(session, "evidence.export", "accepted", f"scan {scan_id} {found.ip}", sha256=found.sha256)
+        headers = {"Content-Disposition": f'attachment; filename="nmap-scan-{scan_id}-{found.ip}.xml"'}
+        return Response(zlib.decompress(found.content), media_type="application/xml", headers=headers)
 
 
 def cell(value) -> str:

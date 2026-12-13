@@ -47,3 +47,10 @@ def test_client_reports_unprivileged_mode_when_not_installed(tmp_path):
     impostor = tmp_path / "helper"
     impostor.write_text("#!/bin/sh\n")
     assert "root" in HelperClient(str(impostor)).status()["reason"]
+
+
+def test_a_single_host_configuration_allows_only_that_host():
+    config = {"cidr": "192.168.56.102/32", "interface": "vboxnet0"}
+    assert helper.build_command(["udp", "192.168.56.102"], config, DIRECT)[-1] == "192.168.56.102"
+    with pytest.raises(helper.Refused):
+        helper.build_command(["udp", "192.168.56.101"], config, DIRECT)

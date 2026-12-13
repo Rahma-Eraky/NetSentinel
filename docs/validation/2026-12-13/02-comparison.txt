@@ -1,0 +1,9 @@
+## Application scan against independent Nmap scan
+Independent Nmap: 23 listed ports. NetSentinel: 23 listed ports.
+Compared per port: state, service, product, version, script identifiers.
+Differences: 0
+
+## Application scan against its own stored XML
+Independent Nmap: 23 listed ports. NetSentinel: 23 listed ports.
+Compared per port: state, service, product, version, script identifiers.
+Differences: 0
