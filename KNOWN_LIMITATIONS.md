@@ -2,11 +2,12 @@
 
 ## Validation
 
-- Live validation covers one target (Metasploitable2) from one sensor, without privileges. See `docs/validation/2026-12-13/`. OS fingerprinting, UDP, the privileged helper, multi-host discovery and change detection between two real network states have not been run live.
-- The Standard profile covers Nmap's 1000 most common TCP ports. On this target it missed tcp/3632, 6697 and 8787 and three high RPC ports, which an independent all-port scan found. Use the Full profile for complete TCP coverage.
+- Live validation covers one target (Metasploitable2) from one sensor, without privileges. See `docs/validation/2026-12-13/`.
+- Not run live: OS fingerprinting, UDP, the Full profile, the privileged helper, scan cancellation, and discovery of several hosts at once.
+- Change detection has one live case: the target stopping. New devices, opened and closed ports and version changes are covered by automated tests and demo data only.
+- The Standard profile covers Nmap's 1000 most common TCP ports. On this target it missed tcp/3632, 6697, 8787 and four high RPC ports, which an independent all-port scan found.
 - A version match comes from the service banner. Distribution backports are not visible, so CVE findings on the Ubuntu packages of this target need checking before anyone acts on them.
 - UnrealIRCd and Samba gave no usable version, so no CVE lookup was possible for them, although both are known weak on this image.
-- The privileged helper has never run with privileges.
 
 ## Discovery
 
@@ -45,10 +46,12 @@
 
 ## Traffic analysis and anomaly detection
 
-- Tested on synthetic captures only. There is no measured accuracy on real traffic yet.
-- IPv6 packets are counted but not decoded further. Fragments after the first are not reassembled. TCP streams are not reassembled, so a login command split across segments is missed.
+- Measured once on one lab capture (`docs/evaluation/`). The Isolation Forest caught 19% of anomalous windows, less than either simpler detector. These numbers do not predict performance elsewhere.
+- **Feature defect, not corrected:** a host that sends any request of its own, such as a DHCP renewal, has all its traffic windowed, replies included. This mixes server replies into the baseline. Correcting it needs a new capture to be measured fairly.
+- No detector caught the ping bursts. The slow scan was caught only by the distance detector.
+- The traffic rules report one port scan per source and target, taken from the busiest minute.
+- IPv6 packets are counted but not decoded. Fragments after the first and TCP streams are not reassembled.
 - Import is limited to 50 MB and 500,000 packets.
-- An Isolation Forest cannot react to a feature that never varied in the baseline, and on a small baseline its results change with the random seed. The application uses seed 0.
 - Activity present in the baseline is learned as normal.
 - Conversations seen in captures are not drawn on the chart.
 

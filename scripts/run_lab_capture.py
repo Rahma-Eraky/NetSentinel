@@ -51,6 +51,17 @@ def verify(name: str, interface: str, other: str) -> None:
         raise SystemExit(f"Other machines are running: {running}")
 
 
+def wait_for(target: str, interface: str, limit: float = 60) -> float:
+    start, answered = time.monotonic(), 0
+    while time.monotonic() - start < limit:
+        reply = subprocess.run(["ping", "-n", "-c", "1", "-W", "1", "-I", interface, target], capture_output=True, check=False)
+        answered = answered + 1 if reply.returncode == 0 else 0
+        if answered == 5:
+            return time.monotonic() - start
+        time.sleep(0.5)
+    raise SystemExit(f"{target} did not answer steadily within {limit:.0f} s of changing the adapter setting.")
+
+
 def marker(target: str) -> None:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as link:
         for _ in range(3):
@@ -115,7 +126,7 @@ def main() -> int:
         vbox("controlvm", args.vm, "nictracefile1", str(raw))
         vbox("controlvm", args.vm, "nictrace1", "on")
         log(f"Tracing enabled: {trace_state(args.vm).replace(str(Path.home()), '~')}")
-        time.sleep(1)
+        log(f"Target answering again after {wait_for(args.target, args.interface):.0f} s")
         marker(args.target)
         code = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "lab_traffic.py"), args.target, "--interface", args.interface, "--output", str(labels), "--capture", str(raw),
@@ -132,6 +143,7 @@ def main() -> int:
             except subprocess.CalledProcessError as error:
                 log(f"Could not restore {arguments[0]}: {error.stderr.strip()}")
         log(f"Restored adapter setting: {trace_state(args.vm).replace(str(Path.home()), '~')}")
+        log(f"Target answering after restore, {wait_for(args.target, args.interface):.0f} s")
         (folder / "run.log").write_text("\n".join(log_lines) + "\n")
     if code:
         return code

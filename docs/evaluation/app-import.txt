@@ -1,0 +1,8 @@
+Lab baseline 2026-12-13.pcap packets 5312 windows 280 sha 125c9b3578ff {'TCP': 4936, 'UDP': 204, 'ICMP': 166, 'ARP': 6}
+   inventory: [('192.168.56.102', 1), ('192.168.56.1', None), ('192.168.56.100', None), ('192.168.56.255', None)]
+Lab test 2026-12-13.pcap packets 18436 windows 450 sha 7a3545a5a2da {'TCP': 15743, 'UDP': 1707, 'ICMP': 972, 'ARP': 12, 'IPv6': 2}
+   rule port_scan 192.168.56.1 tried 300 ports on 192.168.56.102
+   rule dns_long_names 192.168.56.1 asked for 750 names with very long labels
+   inventory: [('192.168.56.102', 1), ('192.168.56.1', None), ('192.168.56.100', None), ('224.0.0.251', None), ('192.168.56.255', None)]
+app flagged (actor, labelled): 10 Counter({'dns_burst': 6, 'port_scan': 2, 'connection_burst': 2}) | all sources: Counter({'192.168.56.1': 225, '192.168.56.102': 225})
+evaluation: 10

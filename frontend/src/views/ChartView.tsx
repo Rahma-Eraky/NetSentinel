@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Empty, LevelMark } from "../design/marks";
+import { Empty, LevelMark, Notice } from "../design/marks";
 import { LEVEL_LABEL, LEVEL_ORDER } from "../format";
 import { buildChart, hostName, lastOctet, matches, type Arrangement } from "../graph/chart";
 import { Legend, Topology } from "../graph/Topology";
@@ -120,7 +120,10 @@ export function ChartView({ space, detail, changes, selected, onSelect, onChange
           </select>
           {(query || level) && <span role="status" className="muted text-sm">{shown.length} of {detail.hosts.length} devices match</span>}
         </div>
-        {detail.hosts.length === 0 ? (
+        {detail.hosts.length === 0 && elements.some((e) => e.classes.includes("missing")) && (
+          <Notice tone="warning" title="No devices answered">Devices seen before are drawn hatched. Not observed does not mean removed.</Notice>
+        )}
+        {detail.hosts.length === 0 && !elements.some((e) => e.classes.includes("missing")) ? (
           <Empty title="No devices answered">Nothing replied to ICMP, TCP or ARP. Check that the lab machines are running on {detail.scope.interface}.</Empty>
         ) : display === "chart" ? (
           <>

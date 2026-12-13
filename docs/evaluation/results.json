@@ -1,0 +1,605 @@
+{
+ "baseline_windows": 280,
+ "test_windows": 197,
+ "normal_windows": 145,
+ "seeds": 10,
+ "detectors": {
+  "isolation_forest": {
+   "precision": {
+    "mean": 1.0,
+    "lowest": 1.0,
+    "highest": 1.0
+   },
+   "recall": {
+    "mean": 0.19,
+    "lowest": 0.173,
+    "highest": 0.192
+   },
+   "f1": {
+    "mean": 0.32,
+    "lowest": 0.295,
+    "highest": 0.323
+   },
+   "false_positive_rate": {
+    "mean": 0.0,
+    "lowest": 0.0,
+    "highest": 0.0
+   },
+   "seed_0": {
+    "true_positive": 10,
+    "false_positive": 0,
+    "false_negative": 42,
+    "true_negative": 145,
+    "precision": 1.0,
+    "recall": 0.192,
+    "f1": 0.323,
+    "false_positive_rate": 0.0,
+    "by_kind": {
+     "connection_burst": {
+      "windows": 5,
+      "detected": 2
+     },
+     "dns_burst": {
+      "windows": 6,
+      "detected": 6
+     },
+     "ping_burst": {
+      "windows": 15,
+      "detected": 0
+     },
+     "port_scan": {
+      "windows": 2,
+      "detected": 2
+     },
+     "slow_scan": {
+      "windows": 24,
+      "detected": 0
+     }
+    },
+    "episodes": {
+     "normal": {
+      "episodes": 16,
+      "with_alarm": 0
+     },
+     "port_scan": {
+      "episodes": 2,
+      "with_alarm": 2
+     },
+     "slow_scan": {
+      "episodes": 3,
+      "with_alarm": 0
+     },
+     "ping_burst": {
+      "episodes": 3,
+      "with_alarm": 0
+     },
+     "dns_burst": {
+      "episodes": 3,
+      "with_alarm": 3
+     },
+     "connection_burst": {
+      "episodes": 3,
+      "with_alarm": 2
+     }
+    }
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 1,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 2,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 3,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 4,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 5,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 6,
+     "true_positive": 9,
+     "false_positive": 0,
+     "false_negative": 43,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.173,
+     "f1": 0.295,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 7,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 8,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 9,
+     "true_positive": 10,
+     "false_positive": 0,
+     "false_negative": 42,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.192,
+     "f1": 0.323,
+     "false_positive_rate": 0.0
+    }
+   ]
+  },
+  "robust_distance": {
+   "precision": {
+    "mean": 1.0,
+    "lowest": 1.0,
+    "highest": 1.0
+   },
+   "recall": {
+    "mean": 0.519,
+    "lowest": 0.519,
+    "highest": 0.519
+   },
+   "f1": {
+    "mean": 0.684,
+    "lowest": 0.684,
+    "highest": 0.684
+   },
+   "false_positive_rate": {
+    "mean": 0.0,
+    "lowest": 0.0,
+    "highest": 0.0
+   },
+   "seed_0": {
+    "true_positive": 27,
+    "false_positive": 0,
+    "false_negative": 25,
+    "true_negative": 145,
+    "precision": 1.0,
+    "recall": 0.519,
+    "f1": 0.684,
+    "false_positive_rate": 0.0,
+    "by_kind": {
+     "connection_burst": {
+      "windows": 5,
+      "detected": 5
+     },
+     "dns_burst": {
+      "windows": 6,
+      "detected": 6
+     },
+     "ping_burst": {
+      "windows": 15,
+      "detected": 0
+     },
+     "port_scan": {
+      "windows": 2,
+      "detected": 2
+     },
+     "slow_scan": {
+      "windows": 24,
+      "detected": 14
+     }
+    },
+    "episodes": {
+     "normal": {
+      "episodes": 16,
+      "with_alarm": 0
+     },
+     "port_scan": {
+      "episodes": 2,
+      "with_alarm": 2
+     },
+     "slow_scan": {
+      "episodes": 3,
+      "with_alarm": 3
+     },
+     "ping_burst": {
+      "episodes": 3,
+      "with_alarm": 0
+     },
+     "dns_burst": {
+      "episodes": 3,
+      "with_alarm": 3
+     },
+     "connection_burst": {
+      "episodes": 3,
+      "with_alarm": 3
+     }
+    }
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 1,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 2,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 3,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 4,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 5,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 6,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 7,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 8,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 9,
+     "true_positive": 27,
+     "false_positive": 0,
+     "false_negative": 25,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.519,
+     "f1": 0.684,
+     "false_positive_rate": 0.0
+    }
+   ]
+  },
+  "fixed_rules": {
+   "precision": {
+    "mean": 1.0,
+    "lowest": 1.0,
+    "highest": 1.0
+   },
+   "recall": {
+    "mean": 0.25,
+    "lowest": 0.25,
+    "highest": 0.25
+   },
+   "f1": {
+    "mean": 0.4,
+    "lowest": 0.4,
+    "highest": 0.4
+   },
+   "false_positive_rate": {
+    "mean": 0.0,
+    "lowest": 0.0,
+    "highest": 0.0
+   },
+   "seed_0": {
+    "true_positive": 13,
+    "false_positive": 0,
+    "false_negative": 39,
+    "true_negative": 145,
+    "precision": 1.0,
+    "recall": 0.25,
+    "f1": 0.4,
+    "false_positive_rate": 0.0,
+    "by_kind": {
+     "connection_burst": {
+      "windows": 5,
+      "detected": 5
+     },
+     "dns_burst": {
+      "windows": 6,
+      "detected": 6
+     },
+     "ping_burst": {
+      "windows": 15,
+      "detected": 0
+     },
+     "port_scan": {
+      "windows": 2,
+      "detected": 2
+     },
+     "slow_scan": {
+      "windows": 24,
+      "detected": 0
+     }
+    },
+    "episodes": {
+     "normal": {
+      "episodes": 16,
+      "with_alarm": 0
+     },
+     "port_scan": {
+      "episodes": 2,
+      "with_alarm": 2
+     },
+     "slow_scan": {
+      "episodes": 3,
+      "with_alarm": 0
+     },
+     "ping_burst": {
+      "episodes": 3,
+      "with_alarm": 0
+     },
+     "dns_burst": {
+      "episodes": 3,
+      "with_alarm": 3
+     },
+     "connection_burst": {
+      "episodes": 3,
+      "with_alarm": 3
+     }
+    }
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 1,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 2,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 3,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 4,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 5,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 6,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 7,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 8,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    },
+    {
+     "seed": 9,
+     "true_positive": 13,
+     "false_positive": 0,
+     "false_negative": 39,
+     "true_negative": 145,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4,
+     "false_positive_rate": 0.0
+    }
+   ]
+  }
+ },
+ "baseline_capture": {
+  "sha256": "125c9b3578ff01c7935340707c94422dfc97eca3da83c1206dd1c8dde1e31a2c",
+  "packets": 5312
+ },
+ "test_capture": {
+  "sha256": "7a3545a5a2da2a6804fe848ff01fd994cdc22e1f7285198a4c054cbd5781fe13",
+  "packets": 18436
+ },
+ "traffic_rules": [
+  {
+   "kind": "port_scan",
+   "source": "192.168.56.1",
+   "phases": "normal, port_scan"
+  },
+  {
+   "kind": "dns_long_names",
+   "source": "192.168.56.1",
+   "phases": "not timed"
+  }
+ ],
+ "generator_seed": 7
+}

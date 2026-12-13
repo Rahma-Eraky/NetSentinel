@@ -182,3 +182,14 @@ def test_openvas_import_is_limited_to_the_scope(api):
     elsewhere = api.post(f"/api/live/scopes/{scope['id']}/openvas?name=other.xml", content=content.replace(b"192.168.56.102", b"10.1.1.1"), headers={"content-type": "application/xml"})
     assert elsewhere.status_code == 422
     assert api.post("/api/demo/scopes/1/openvas?name=a.xml", content=content, headers={"content-type": "application/xml"}).status_code == 400
+
+
+def test_evaluation_is_reported_only_when_it_was_measured(api, monkeypatch, tmp_path):
+    from netsentinel.api import traffic
+
+    monkeypatch.setattr(traffic, "EVALUATION", tmp_path / "results.json")
+    assert api.get("/api/evaluation").json() == {"measured": False}
+    (tmp_path / "results.json").write_text('{"seeds": 10}')
+    assert api.get("/api/evaluation").json() == {"measured": True, "seeds": 10, "posthoc": None}
+    (tmp_path / "results.json").write_text("{")
+    assert api.get("/api/evaluation").status_code == 500

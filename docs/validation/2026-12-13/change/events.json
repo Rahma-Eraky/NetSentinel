@@ -1,0 +1,19 @@
+[
+ {
+  "id": 1,
+  "scan_id": 5,
+  "previous_scan_id": 4,
+  "asset_id": 1,
+  "ip": "192.168.56.102",
+  "kind": "device_missing",
+  "level": "notice",
+  "title": "192.168.56.102 was not observed",
+  "detail": {
+   "mac": "08:00:27:e2:65:a0",
+   "previously_found_by": "ARP, ICMP, TCP",
+   "note": "Silence does not prove the device is gone."
+  },
+  "acknowledged": false,
+  "created_at": "2026-12-13T13:54:24Z"
+ }
+]

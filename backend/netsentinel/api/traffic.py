@@ -1,8 +1,11 @@
+import json
+
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 
 from .. import audit
+from ..config import ROOT
 from ..models import Capture
 from ..security import MAX_CAPTURE_BYTES
 from ..traffic import anomaly, service
@@ -10,6 +13,19 @@ from ..traffic.decode import CaptureError
 from .routes import Space, database, require
 
 router = APIRouter(prefix="/api")
+EVALUATION = ROOT / "docs" / "evaluation" / "results.json"
+
+
+@router.get("/evaluation")
+def evaluation():
+    if not EVALUATION.is_file():
+        return {"measured": False}
+    try:
+        later = EVALUATION.with_name("posthoc.json")
+        checks = json.loads(later.read_text()) if later.is_file() else None
+        return {"measured": True, **json.loads(EVALUATION.read_text()), "posthoc": checks}
+    except (OSError, ValueError):
+        raise HTTPException(500, "The recorded evaluation results could not be read.") from None
 
 
 @router.get("/{space}/captures")

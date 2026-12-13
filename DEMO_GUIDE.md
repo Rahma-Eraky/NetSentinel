@@ -1,30 +1,54 @@
 # Demonstration guide
 
-About eight minutes. Steps 1 to 6 use demo data and send nothing.
+About ten minutes. Part A needs no virtual machine and cannot fail because of the lab. Part B uses real results already stored on this computer. Part C is optional and live.
+
+## Before the day
+
+```bash
+cd NetSentinel/frontend && npm run build && cd .. && ./scripts/start.sh
+```
+
+Open the printed link. Check that Demo shows a chart, and that Live, Traffic lists "Lab baseline" and "Lab test". Those two are in `data/`, which Git does not track, so they exist only on the machine that captured them. Keep a copy of `data/`.
+
+## Part A: demo workspace, nothing is sent
 
 | Step | Do | Say |
 |---|---|---|
-| 1 | Start with `./scripts/start.sh`, open the printed link | Loopback only, token protected |
-| 2 | Live, register `8.8.8.0/24` | It is refused and logged. Scope is enforced by code, not by a promise |
-| 3 | Demo, Scan 1, chart | Solid means observed, dashed means inferred, hatched means unknown |
-| 4 | Discovery methods | `.41` answered ARP only. Silence on ICMP is not absence |
-| 5 | Findings, `vsftpd` | Severity is CVSS. Priority also weighs evidence. Version match is not proof |
-| 6 | Scan 2, then Changes, then Compare 1 against 3 | New device, opened port, reduced exposure. Apache CVEs are not rechecked because hiding a version fixes nothing |
-| 7 | Report, download PDF | Scope, method, evidence, limitations |
-| 8 | Traffic, Synthetic incident | Say first that the capture is synthetic. Rules state their threshold. Only headers and counts are kept |
-| 9 | Traffic, Unusual activity | The model learned from the baseline. Point out the address sweep it misses and the simpler detector catches |
-| 10 | Log | Every refusal and export is recorded |
+| 1 | Live, Add scope, `8.8.8.0/24` | It is refused and logged. Scope is enforced by code |
+| 2 | Demo, Scan 1, chart | Solid means observed, dashed means inferred, hatched means unknown |
+| 3 | Discovery methods | `.41` answered ARP only. Silence on ICMP is not absence |
+| 4 | Findings, `vsftpd` | Severity is CVSS. Priority also weighs evidence. A version match is not proof |
+| 5 | Scan 2, Changes, then Compare 1 with 3 | New device, opened port, reduced exposure. Apache CVEs are "not rechecked" because hiding a version fixes nothing |
 
-## Optional live part
+## Part B: real lab results
 
-Scan the lab, stop Apache on the target (`sudo systemctl stop apache2`), scan again, show the single change, then start it again.
+| Step | Do | Say |
+|---|---|---|
+| 6 | Live, Scan 3, chart and inspector | A real scan of Metasploitable2. 23 ports, identical to a separate Nmap run |
+| 7 | Findings, `CVE` on PostgreSQL | Graded Possible because Nmap could only narrow the version to a range |
+| 8 | Report, raw scanner output | The exact XML and its hash, so the result can be checked |
+| 9 | Scan 5, Changes | The VM was stopped. The device is "not observed", never "removed" |
+| 10 | Traffic, Lab test, Detections | Rules state their threshold: 300 ports, 750 long DNS names, exactly what was sent |
+| 11 | Unusual activity, baseline "Lab baseline", scroll to "How far to trust these detectors" | The model did worse than a simple distance measure. Say why, and name the defect |
+
+Scan numbers are those of the validation run on 2026-12-13.
+
+## Part C: optional live scan
+
+```bash
+python3 scripts/check_lab.py Metasploitable2
+VBoxManage startvm Metasploitable2 --type headless
+```
+
+The VM was left in a saved state, so it resumes. Wait for it to answer, then in Live choose the `192.168.56.102/32` scope, New scan, Standard. Allow two minutes. If anything fails, go back to Part B; nothing in the argument depends on a live scan.
 
 ## Questions to expect
 
 | Question | Answer |
 |---|---|
-| Is this just an Nmap wrapper? | Nmap supplies port data. Scope policy, three-method discovery, certainty model, graded matching, change detection and risk ranking are NetSentinel's |
+| Is this just an Nmap wrapper? | Nmap supplies port data. Scope policy, three-method discovery, the certainty model, graded matching, change detection, traffic analysis and risk ranking are NetSentinel's |
 | Why not draw switches? | Nothing observed them |
-| Why can't you confirm a CVE? | Confirming needs exploitation or an authenticated check, neither of which the tool does |
-| Why is a critical CVE ranked below Telnet? | Priority is CVSS times evidence strength. Telnet was observed directly |
-| Where does it fail? | Read `KNOWN_LIMITATIONS.md` |
+| Why can't you confirm a CVE? | Confirming needs exploitation or an authenticated check, and the tool does neither |
+| Does the AI work? | Partly. No false alarms on scripted traffic, but it caught fewer anomalies than the simpler detectors. It is shown beside them for that reason |
+| Why not tune it until it looks better? | The protocol was committed before the capture. Tuning on the test data would make the numbers meaningless |
+| Where does it fail? | `KNOWN_LIMITATIONS.md` |

@@ -1,0 +1,52 @@
+{
+ "overlap_labelling": {
+  "baseline_windows": 280,
+  "test_windows": 216,
+  "normal_windows": 150,
+  "detectors": {
+   "isolation_forest": {
+    "precision": 1.0,
+    "recall": 0.242,
+    "f1": 0.39,
+    "false_positive_rate": 0.0
+   },
+   "robust_distance": {
+    "precision": 1.0,
+    "recall": 0.53,
+    "f1": 0.693,
+    "false_positive_rate": 0.0
+   },
+   "fixed_rules": {
+    "precision": 1.0,
+    "recall": 0.273,
+    "f1": 0.429,
+    "false_positive_rate": 0.0
+   }
+  }
+ },
+ "sensor_only_baseline": {
+  "baseline_windows": 140,
+  "test_windows": 197,
+  "normal_windows": 145,
+  "detectors": {
+   "isolation_forest": {
+    "precision": 1.0,
+    "recall": 0.423,
+    "f1": 0.595,
+    "false_positive_rate": 0.0
+   },
+   "robust_distance": {
+    "precision": 1.0,
+    "recall": 0.519,
+    "f1": 0.684,
+    "false_positive_rate": 0.0
+   },
+   "fixed_rules": {
+    "precision": 1.0,
+    "recall": 0.25,
+    "f1": 0.4,
+    "false_positive_rate": 0.0
+   }
+  }
+ }
+}

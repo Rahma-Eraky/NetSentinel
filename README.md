@@ -6,7 +6,7 @@ Built for the Network Visualization and Vulnerability Detection course. Use it o
 
 ## Current state
 
-Scanning was validated on 2026-12-13 against one live target (`docs/validation/2026-12-13/`). Offline traffic analysis, anomaly detection and OpenVAS report comparison pass their automated tests on synthetic and hand-written input and have not yet been run on real captures or exports. See `IMPLEMENTATION_CHECKLIST.md` and `KNOWN_LIMITATIONS.md`.
+Scanning and traffic analysis were checked on 2026-12-13 against one lab target (`docs/validation/`, `docs/evaluation/`). OpenVAS report comparison has not been tried on a real export. `PROJECT_STATUS.md` lists what is verified and what is not.
 
 ## Requirements
 
@@ -50,12 +50,13 @@ ARP, ICMP and TCP connect discovery and `-sV` enumeration need no privileges. SY
 
 ## Traffic analysis and evaluation
 
-Import a pcap or pcapng file in the Traffic view. To measure the anomaly detectors on your own lab, capture on the host-only interface while the generator runs, then score the result:
+Import a pcap or pcapng file in the Traffic view. The measured accuracy of the detectors, and how it was measured, is in `docs/evaluation/`.
+
+To repeat the measurement with a VirtualBox target that has one host-only adapter, start it, keep other machines off, and run:
 
 ```bash
-sudo timeout 1800 tcpdump -i vboxnet0 -s 160 -Z "$USER" -w "$PWD/data/lab.pcap" host <target>
-python3 scripts/lab_traffic.py <target> --output data/lab-labels.json
-backend/.venv/bin/python scripts/evaluate_anomaly.py data/lab.pcap data/lab-labels.json --output docs/evaluation
+backend/.venv/bin/python scripts/run_lab_capture.py <target> --folder data/lab-new
+backend/.venv/bin/python scripts/evaluate_anomaly.py data/lab-new/baseline.pcap data/lab-new/test.pcap data/lab-new/labels.json --output data/lab-new/evaluation
 ```
 
-The generator sends ordinary requests and then scans and bursts at that one host. Run it only against a lab machine you are authorised to test.
+The first command turns on the VM's adapter trace, sends ordinary requests and then scans and bursts to that one host for about 35 minutes, and turns the trace off again. It needs no root. Run it only against a lab machine you are authorised to test.

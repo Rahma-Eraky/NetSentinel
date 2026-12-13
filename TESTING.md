@@ -10,8 +10,8 @@ cd frontend && npm run build && npm run e2e
 
 | Suite | Count | Result |
 |---|---|---|
-| Backend, pytest | 181 | pass |
-| Frontend, Vitest | 13 | pass |
+| Backend, pytest | 182 | pass |
+| Frontend, Vitest | 15 | pass |
 | Browser, Playwright in system Chrome | 14 | pass |
 
 All three suites also passed on a fresh clone, with dependencies installed from local caches.
@@ -35,17 +35,18 @@ Live lab validation against one target is recorded in `docs/validation/2026-12-1
 | Helper | Automated, unprivileged | Never installed or run as root |
 | API, reports, persistence | Integration | PDF text checked with `pdftotext` |
 | Interface | Component tests and browser tests on demo data | Screenshots reviewed by eye |
-| Capture decoding, rules, detectors | Automated, synthetic captures | No real capture yet |
+| Capture decoding, rules, detectors | Automated and live | Synthetic captures in tests; one labelled lab capture, `docs/evaluation/` |
 | OpenVAS import | Automated, hand-written XML | No real export yet |
 | Live lab | One target, 2026-12-13 | Discovery, Standard profile, CVE lookup, reports |
 
 ## Live lab validation
 
-Done, recorded in `docs/validation/2026-12-13/`: isolation check, discovery by ARP, ICMP and TCP, and Standard profile ports and versions against a separate Nmap run.
+Done, recorded in `docs/validation/2026-12-13/` and `docs/evaluation/`: isolation check, discovery by ARP, ICMP and TCP, Standard profile against a separate Nmap run, one change-detection case, capture import and the detector measurement.
 
 Still required:
 
 1. A host with ICMP blocked is found by ARP only.
-2. Stopping a service produces exactly one `port_closed` event.
+2. Stopping one service produces exactly one `port_closed` event.
 3. Cancel during a full scan leaves no `nmap` process.
-4. If the helper is installed: SYN, OS and UDP profiles run and the helper refuses an out-of-scope address.
+4. An OpenVAS report exported from a real scan imports correctly.
+5. If the helper is installed: SYN, OS and UDP profiles run and the helper refuses an out-of-scope address.

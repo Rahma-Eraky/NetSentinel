@@ -1,0 +1,31 @@
+{
+ "ready": true,
+ "checks": [
+  {
+   "name": "Interface exists",
+   "passed": true,
+   "detail": "vboxnet0"
+  },
+  {
+   "name": "Interface is up",
+   "passed": true,
+   "detail": "link is up"
+  },
+  {
+   "name": "Sensor is on the scope's segment",
+   "passed": true,
+   "detail": "192.168.56.1/24"
+  },
+  {
+   "name": "Scope is directly connected",
+   "passed": true,
+   "detail": "route to 192.168.56.102 uses vboxnet0"
+  },
+  {
+   "name": "No default route on this interface",
+   "passed": true,
+   "detail": "lab segment has no way out from here"
+  }
+ ],
+ "sensor_ip": "192.168.56.1"
+}

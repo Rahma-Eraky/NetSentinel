@@ -35,6 +35,14 @@ CVE records came from the live NVD API. The findings were checked for how they a
 
 The comparison of the first Standard scan (before these fixes) showed one difference, a product name on tcp/513 that one Nmap run reported and the other did not. Service detection can vary between runs.
 
+## Change detection
+
+After the other experiments the target was scanned (scan 4, one host), stopped, and scanned again (scan 5, none). One notice was raised: "192.168.56.102 was not observed". `change/`.
+
+The VM ignored the ACPI power button, so its state was saved; it was not powered off and nobody logged in to it.
+
+This exposed a fault: with every known device silent, the chart was replaced by an empty state and the hatched "not observed" marks were hidden. Fixed, with a test in `frontend/tests/absent.test.tsx`.
+
 ## Reproduce
 
 Start the application, start the VM, find its address, then:

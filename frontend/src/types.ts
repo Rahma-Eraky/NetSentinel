@@ -285,3 +285,39 @@ export interface ImportedReport {
     netsentinel_checks: number;
   };
 }
+
+export interface Spread {
+  mean: number;
+  lowest: number;
+  highest: number;
+}
+
+export interface DetectorResult {
+  precision: Spread;
+  recall: Spread;
+  f1: Spread;
+  false_positive_rate: Spread;
+  seed_0: {
+    true_positive: number;
+    false_positive: number;
+    false_negative: number;
+    true_negative: number;
+    by_kind: Record<string, { windows: number; detected: number }>;
+    episodes: Record<string, { episodes: number; with_alarm: number }>;
+  };
+}
+
+export type Evaluation =
+  | { measured: false }
+  | {
+      measured: true;
+      baseline_windows: number;
+      test_windows: number;
+      normal_windows: number;
+      seeds: number;
+      detectors: Record<"isolation_forest" | "robust_distance" | "fixed_rules", DetectorResult>;
+      test_capture: { sha256: string; packets: number };
+      posthoc: null | {
+        sensor_only_baseline: { detectors: Record<"isolation_forest" | "robust_distance", { recall: number }> };
+      };
+    };

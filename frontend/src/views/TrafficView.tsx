@@ -3,6 +3,7 @@ import { useState } from "react";
 import { api, useResource } from "../api";
 import { Empty, Loading, Notice } from "../design/marks";
 import { plural, seconds, when } from "../format";
+import { EvaluationPanel } from "./EvaluationPanel";
 import type { ActivityWindow, AnomalyResult, CaptureBrief, CaptureDetail, Space } from "../types";
 
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -68,8 +69,8 @@ function Detections({ detail }: { detail: CaptureDetail }) {
   );
 }
 
-function Anomalies({ space, capture, others, baseline, onBaseline, result, error, loading }: {
-  space: Space; capture: CaptureDetail; others: CaptureBrief[]; baseline: number | null; onBaseline: (id: number | null) => void;
+function Anomalies({ capture, others, baseline, onBaseline, result, error, loading }: {
+  capture: CaptureDetail; others: CaptureBrief[]; baseline: number | null; onBaseline: (id: number | null) => void;
   result?: AnomalyResult; error?: string; loading: boolean;
 }) {
   const flagged = (result?.windows ?? []).filter((w) => w.flagged || w.also.length > 0).sort((a, b) => Number(b.flagged) - Number(a.flagged) || b.score - a.score);
@@ -117,9 +118,9 @@ function Anomalies({ space, capture, others, baseline, onBaseline, result, error
               </table>
             </div>
           )}
-          <p className="muted text-xs">{space === "demo" ? "Both captures are synthetic. " : ""}Measured accuracy on labelled traffic is recorded in docs/evaluation.</p>
         </>
       )}
+      <EvaluationPanel />
     </div>
   );
 }
@@ -283,7 +284,7 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
             <div role="tabpanel" className="lg:min-h-0 lg:flex-1 lg:overflow-auto">
               {tab === "detections" && <Detections detail={detail.data} />}
               {tab === "anomalies" && (
-                <Anomalies space={space} capture={detail.data} others={captures.filter((c) => c.id !== current.id)} baseline={baseline} onBaseline={setBaseline} result={anomaly.data} error={anomaly.error?.message} loading={anomaly.loading} />
+                <Anomalies capture={detail.data} others={captures.filter((c) => c.id !== current.id)} baseline={baseline} onBaseline={setBaseline} result={anomaly.data} error={anomaly.error?.message} loading={anomaly.loading} />
               )}
               {tab === "conversations" && <Conversations detail={detail.data} />}
               {tab === "hosts" && <Hosts detail={detail.data} onDevice={onDevice} />}
