@@ -1,0 +1,1 @@
+{"2":{"risk":{"level":"medium","score":6.5,"findings":2,"unassessed":0},"findings":{"56":[6.5,[{"factor":"NVD, CVSS 3.0","effect":"8.1"},{"factor":"Evidence grade: Version match","effect":"x 0.80"}]],"57":[6.0,[{"factor":"NVD, CVSS 2.0","effect":"7.5"},{"factor":"Evidence grade: Version match","effect":"x 0.80"}]]}}}

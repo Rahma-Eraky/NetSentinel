@@ -1,0 +1,1 @@
+[{"id":1,"name":"Demonstration lab","cidr":"10.77.0.0/24","interface":"demo0","authorization_note":"Fictional network. These records were generated for teaching and no traffic was sent.","created_at":"2026-11-02T09:00:00Z"}]

@@ -51,3 +51,11 @@ Still required:
 2. Stopping one service produces exactly one `port_closed` event.
 3. Cancel during a full scan leaves no `nmap` process.
 4. If the helper is installed: SYN, OS and UDP profiles run and the helper refuses an out-of-scope address.
+
+## Hosted demonstration
+
+```bash
+cd frontend && npm run build:hosted && npx playwright test -c playwright.hosted.config.ts
+```
+
+Ten browser tests serve the static build under `/NetSentinel/`. Set `HOSTED_URL` to run them against the published address.

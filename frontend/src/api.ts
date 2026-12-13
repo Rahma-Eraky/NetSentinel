@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { HOSTED, hostedSend } from "./hosted";
 
 const KEY = "netsentinel-token";
 
@@ -20,7 +21,7 @@ export class ApiError extends Error {
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = HOSTED ? await hostedSend(path, init) : await fetch(`/api${path}`, {
       ...init,
       headers: { "X-NetSentinel-Token": sessionStorage.getItem(KEY) ?? "", ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
     });

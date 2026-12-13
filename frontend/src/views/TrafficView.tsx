@@ -1,3 +1,4 @@
+import { HOSTED } from "../hosted";
 import { Cable, Check, Copy, Download, FileDigit, ListTree, Search, ShieldAlert, Sparkles, Trash2, Upload, Users } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
@@ -227,7 +228,7 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
             <Figure label="rule detections" value={data.summary.detections.length} tint={data.summary.detections.length ? "text-high" : ""} />
           </section>
         )}
-        {space === "live" && (
+        {space === "live" && !HOSTED && (
           <label className="btn btn-primary cursor-pointer focus-within:outline-2 focus-within:outline-cyan">
             <Upload size={14} />Import pcap
             <input type="file" className="sr-only" accept=".pcap,.pcapng,.cap" disabled={Boolean(busy)} onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -258,7 +259,7 @@ export function TrafficView({ space, onDevice }: { space: Space; onDevice: (asse
           {data && (
             <div className="flex gap-2">
               <button className="btn" onClick={exportJson}><Download size={14} />JSON</button>
-              {space === "live" && <button className="btn" onClick={() => remove(current)}><Trash2 size={14} />Delete</button>}
+              {space === "live" && !HOSTED && <button className="btn" onClick={() => remove(current)}><Trash2 size={14} />Delete</button>}
             </div>
           )}
           </div>

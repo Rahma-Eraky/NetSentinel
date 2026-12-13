@@ -8,6 +8,7 @@ process.env.NETSENTINEL_E2E_DATA = dataDir;
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: "hosted.spec.ts",
   outputDir: "../test-results",
   workers: 1,
   reporter: "list",

@@ -77,3 +77,8 @@
 ## Not implemented
 
 Live capture from inside the application.
+
+## Online demonstration
+
+- The published site is a read-only snapshot. It cannot scan, import or delete, and it records nothing.
+- Exported reports online do not include a device name or importance changed in the browser.

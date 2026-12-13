@@ -1,0 +1,1 @@
+[{"scan_id":2,"at":"2026-11-09T09:02:53Z","ip":"10.77.0.77","enumerated":true,"methods":["icmp","tcp","arp"],"open_ports":["tcp/6667"]}]

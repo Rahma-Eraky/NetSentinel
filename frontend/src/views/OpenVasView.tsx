@@ -1,3 +1,4 @@
+import { HOSTED } from "../hosted";
 import { ChevronDown, FileUp, Trash2, Upload } from "lucide-react";
 import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
@@ -136,7 +137,7 @@ export function OpenVasView({ space, detail, sources }: { space: Space; detail: 
     return (
       <div>
         <PageHeader title="OpenVAS comparison">{sources}</PageHeader>
-        <Empty title="No imported reports in the demo" icon={FileUp}>A report has to come from a real OpenVAS scan. Import one in the live workspace.</Empty>
+        <Empty title="No imported reports in the demo" icon={FileUp}>{HOSTED ? "A report has to come from a real OpenVAS scan. Switch to Recorded lab to see the comparison." : "A report has to come from a real OpenVAS scan. Import one in the live workspace."}</Empty>
       </div>
     );
   }
@@ -164,11 +165,11 @@ export function OpenVasView({ space, detail, sources }: { space: Space; detail: 
         {(reports.data?.length ?? 0) > 1 && (
           <Select label="Imported report" className="!w-auto max-w-[18rem]" value={String(report?.id)} onChange={(v) => setChosen(Number(v))} options={(reports.data ?? []).map((r) => ({ value: String(r.id), label: r.name }))} />
         )}
-        <label className="btn btn-primary cursor-pointer focus-within:outline-2 focus-within:outline-cyan">
+        {!HOSTED && <label className="btn btn-primary cursor-pointer focus-within:outline-2 focus-within:outline-cyan">
           <Upload size={14} />Import XML report
           <input type="file" className="sr-only" accept=".xml" disabled={busy} onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ""; }} />
-        </label>
-        {report && (
+        </label>}
+        {report && !HOSTED && (
           <button className="btn" onClick={() => window.confirm(`Remove ${report.name}?`) && api.remove(`/${space}/openvas/${report.id}`).then(() => { setChosen(null); reports.reload(); }, (e: Error) => setProblem(e.message))}>
             <Trash2 size={14} />Remove
           </button>

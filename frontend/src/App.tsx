@@ -1,7 +1,8 @@
-import { FlaskConical, PlugZap, Plus, Radar, ShieldCheck } from "lucide-react";
+import { Archive, FlaskConical, PlugZap, Plus, Radar, ShieldCheck } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, useResource } from "./api";
+import { HOSTED, REPOSITORY } from "./hosted";
 import { ScanDialog, ScopeDialog } from "./components/Dialogs";
 import { RunningBadge, Sidebar, type View } from "./components/Shell";
 import { Segmented, Tabs } from "./design/layout";
@@ -21,7 +22,7 @@ import { ScanHistory } from "./views/ScanHistory";
 import { TrafficView } from "./views/TrafficView";
 
 export function App({ hasToken }: { hasToken: boolean }) {
-  const [space, setSpace] = useState<Space>("live");
+  const [space, setSpace] = useState<Space>(HOSTED ? "demo" : "live");
   const [view, setView] = useState<View>("chart");
   const [scopeId, setScopeId] = useState<number | null>(null);
   const [scanId, setScanId] = useState<number | null>(null);
@@ -39,7 +40,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
   const scans = useResource<Scan[]>(scope ? `/${space}/scans?scope_id=${scope.id}` : null);
   const events = useResource<ChangeEvent[]>(scope ? `/${space}/events?scope_id=${scope.id}` : null);
   const completed = scans.data?.filter((s) => s.status === "completed") ?? [];
-  const current = completed.find((s) => s.id === scanId) ?? completed[0];
+  const current = completed.find((s) => s.id === scanId) ?? (HOSTED ? completed.find((s) => s.host_count > 0) : undefined) ?? completed[0];
   const detail = useResource<ScanDetail>(current ? `/${space}/scans/${current.id}` : null);
   const running = space === "live" ? scans.data?.find((s) => s.status === "running" || s.status === "queued") : undefined;
   const last = scans.data?.[0];
@@ -159,6 +160,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
   const lesson = space === "demo" ? detail.data?.sensor.scenario : undefined;
 
   const demo = space === "demo";
+  const control = space === "live" && !HOSTED;
   const showsScan = view === "chart" || view === "findings" || view === "reports";
 
   return (
@@ -170,7 +172,7 @@ export function App({ hasToken }: { hasToken: boolean }) {
           <p className="flex items-center gap-2 font-semibold sm:hidden">
             <Logo className="size-7" /><span className="max-[420px]:sr-only">NetSentinel</span>
           </p>
-          <Segmented label="Workspace" value={space} onChange={switchSpace} items={[["live", "Live"], ["demo", "Demo"]]} />
+          <Segmented label="Workspace" value={space} onChange={switchSpace} items={[["live", HOSTED ? "Recorded lab" : "Live"], ["demo", "Demo"]]} />
           {demo && (
             <Popover
               align="left"
@@ -181,7 +183,23 @@ export function App({ hasToken }: { hasToken: boolean }) {
               {() => (
                 <div className="space-y-2 p-1 text-sm">
                   <p><strong className="text-medium">Demonstration data.</strong> Fictional network, no traffic sent.</p>
+                  {HOSTED && <p className="muted">Nothing is scanned from this website. <a className="underline" href={REPOSITORY}>Source and local setup</a></p>}
                   {view === "traffic" ? <p className="muted">The two captures are synthetic, built to show each detector.</p> : lesson && <p className="muted"><span className="font-medium text-text">{lesson.title}:</span> {lesson.lesson}</p>}
+                </div>
+              )}
+            </Popover>
+          )}
+          {HOSTED && !demo && (
+            <Popover
+              align="left"
+              label="Recorded results, what this shows"
+              buttonClass="flex items-center gap-1.5 rounded-md border border-cyan/50 bg-cyan/10 px-3 py-1.5 text-xs font-medium text-cyan transition-colors hover:bg-cyan/20"
+              button={<><Archive size={13} aria-hidden />Recorded<span className="max-sm:sr-only"> results</span></>}
+            >
+              {() => (
+                <div className="space-y-2 p-1 text-sm">
+                  <p><strong className="text-cyan">Recorded results.</strong> Scans of an isolated lab virtual machine, made with the local version.</p>
+                  <p className="muted">Nothing is scanned from this website. <a className="underline" href={REPOSITORY}>Source and local setup</a></p>
                 </div>
               )}
             </Popover>
@@ -191,13 +209,13 @@ export function App({ hasToken }: { hasToken: boolean }) {
               <Select label="Scope" className="ident !w-auto max-sm:!w-full max-sm:!px-2 max-sm:!text-xs" value={String(scope?.id ?? "")} onChange={(v) => { setScopeId(Number(v)); setScanId(null); setAsset(null); setPair(null); }} options={(scopes.data ?? []).map((s) => ({ value: String(s.id), label: `${s.cidr} on ${s.interface}` }))} />
             </div>
           )}
-          {space === "live" && scope && <button className="btn btn-icon max-sm:order-1" aria-label="Add scope" title="Add scope" onClick={() => setDialog("scope")}><Plus size={15} aria-hidden /></button>}
+          {control && scope && <button className="btn btn-icon max-sm:order-1" aria-label="Add scope" title="Add scope" onClick={() => setDialog("scope")}><Plus size={15} aria-hidden /></button>}
           <div className="ml-auto flex items-center gap-2 max-sm:order-2">
             {showsScan && current && <ScanHistory scans={scans.data ?? []} selected={current.id} onSelect={(id) => { setScanId(id); setFinding(null); }} onCompare={compare} />}
             {running ? (
               <RunningBadge phase={running.phase} progress={running.progress} onCancel={() => api.post(`/live/scans/${running.id}/cancel`).then(reloadScans, (e: Error) => setProblem(e.message))} />
             ) : (
-              space === "live" && scope && <button className="btn btn-primary" disabled={!status.data} onClick={() => setDialog("scan")}><Radar size={15} aria-hidden />New scan</button>
+              control && scope && <button className="btn btn-primary" disabled={!status.data} onClick={() => setDialog("scan")}><Radar size={15} aria-hidden />New scan</button>
             )}
           </div>
         </header>
